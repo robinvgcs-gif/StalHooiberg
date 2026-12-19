@@ -81,7 +81,7 @@ function openWalk(start){
  // speler en besturing
  let px=0,pz=24,yaw=0,pitch=-.05,mv=[0,0],keys={},look=null,joy=null,moved=0,ph=0;
  const tp=(x,z,y)=>{px=x;pz=z;yaw=y};
- g.tp=tp;g.pp=()=>animals.filter(a=>a.box).map(a=>{const q=R.project([a.x,1.3,a.z]);return [a.h.name,q[0],q[1],q[2],a.x,a.z]});
+ g.tp=tp;g.sc=i=>showCard(animals.filter(a=>a.box)[i]);g.pp=()=>animals.filter(a=>a.box).map(a=>{const q=R.project([a.x,1.3,a.z]);return [a.h.name,q[0],q[1],q[2],a.x,a.z]});
  $('wStal').onclick=()=>tp(0,sz+SL/2+2,0);$('wWei').onclick=()=>tp(-37,24,Math.PI);$('wErf').onclick=()=>tp(0,24,0);
  const jb=document.createElement('div');jb.className='joy';jb.innerHTML='<i></i>';hud.appendChild(jb);jb.style.pointerEvents='auto';
  const knob=jb.firstChild,jr=()=>jb.getBoundingClientRect();
@@ -101,7 +101,7 @@ function openWalk(start){
   $('wX').onclick=()=>card.style.display='none'}
  const blocked=(x,z)=>walls.some(w=>x>w[0]-.3&&x<w[2]+.3&&z>w[1]-.3&&z<w[3]+.3)||Math.hypot(x,z)>90;
  let pet=null,spit=null,clock3=0;const isAlp=a=>a.mod.alpaca;
- const handM=R.mesh(new Geo().add(gEll(.07,.03,.09,[.94,.78,.64],8)).add(gEll(.045,.035,.08,[.15,.2,.4],8,0,0,.11)).add(gEll(.016,.016,.05,[.94,.78,.64],6,-.045,0,-.1)).add(gEll(.016,.016,.06,[.94,.78,.64],6,-.015,0,-.11)).add(gEll(.016,.016,.06,[.94,.78,.64],6,.015,0,-.11)).add(gEll(.016,.016,.05,[.94,.78,.64],6,.045,0,-.1)).add(gEll(.02,.018,.04,[.94,.78,.64],6,.075,0,-.03))),carrotM=R.mesh(new Geo().add(gCyl(.025,.006,0,.2,[.95,.5,.1],8)).add(gEll(.03,.05,.03,[.3,.6,.2],6,0,-.03,0))),spitM=R.mesh(gEll(.09,.09,.09,[.85,.92,.75],8));
+ const handM=null,HAND=buildHand(R);
  const heart=sp=>{if(!sp[2])return;const e_=document.createElement('div');e_.className='heart';e_.textContent='♥';e_.style.left=sp[0]+rnd(-20,20)+'px';e_.style.top=sp[1]+'px';hud.appendChild(e_);setTimeout(()=>e_.remove(),1500)};
  const splat=()=>{const o=document.createElement('div');o.className='splat';o.innerHTML='<i></i><i></i><i></i><i></i><i></i><b>Pfffft! De alpaca spuugt je vol in je smoel!</b>';hud.appendChild(o);setTimeout(()=>o.classList.add('fade'),2600);setTimeout(()=>o.remove(),3600);log('Je bent door de alpaca bespuugd.')};
  const dogP={x:2,z:20,a:0},catP={x:-1.5,z:sz+SL/2+1,a:0};
@@ -118,16 +118,31 @@ function openWalk(start){
    if(a.ridden){const t=ph*1.6;a.x=10+Math.cos(t)*6.5;a.z=32+Math.sin(t)*4.5;a.yaw=Math.atan2(Math.sin(t)*6.5,-Math.cos(t)*4.5)+Math.PI;a.ph+=dt*.022}
    if(isAlp(a)){if(d<5.5){a.near=(a.near||0)+dt/60;a.yaw+=((Math.atan2(-(px-a.x),-(pz-a.z))-a.yaw+9*Math.PI)%(2*Math.PI)-Math.PI)*.05*dt}else a.near=Math.max(0,(a.near||0)-dt/120);
     if(a.near>3.2&&clock3>(a.cool||0)&&!spit){a.cool=clock3+22;a.near=0;const m=M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw));spit={p:M4.xp(m,[0,2.05,-.95]),t:0}}}
-   R.blob(a.x,a.z,.7*(a.mod.sc||1),1.4*(a.mod.sc||1),.25,.07);const bm=drawHorse(R,a.mod,M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw)),{gait:a.wander||a.ridden?(a.ridden?'trot':'walk'):'halt',ph:a.ph,tail:Math.sin(ph*2+i)*.4+(a.nuzzle>0?Math.sin(ph*30)*.5:0),pitch:a.nuzzle>0?.07+Math.sin(ph*8)*.02:0});if(a.ridden)R.draw(a.rid,bm);
+   R.blob(a.x,a.z,.7*(a.mod.sc||1),1.4*(a.mod.sc||1),.25,.07);const bm=drawHorse(R,a.mod,M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw)),{headDown:pet&&pet.a===a?.18:0,look:(()=>{if(d>7||a.ridden)return 0;let r=Math.atan2(-(px-a.x),-(pz-a.z))-a.yaw;r=((r+Math.PI*3)%(Math.PI*2))-Math.PI;return Math.abs(r)<1.6?r*.6:0})(),ears:d<4||(pet&&pet.a===a)?1:0,gait:a.wander||a.ridden?(a.ridden?'trot':'walk'):'halt',ph:a.ph,tail:Math.sin(ph*2+i)*.4+(a.nuzzle>0?Math.sin(ph*30)*.5:0),pitch:a.nuzzle>0?.07+Math.sin(ph*8)*.02:0});if(a.ridden)R.draw(a.rid,bm);
    const lb=hud.querySelector('#A'+i);place(lb,R.project([a.x,2.7*(a.mod.sc||1),a.z]),d<10)});
   props.forEach(q=>R.draw(q.mesh,q.m));
   clock3+=dt/60;
-  if(pet){pet.t+=dt/60;const a=pet.a,m=M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw),M4.S(a.mod.sc||1)),head=M4.xp(m,a.mod.alpaca?[0,1.9,-.7]:[0,1.95,-1.35]),neck=M4.xp(m,a.mod.alpaca?[0,1.5,-.5]:[0,1.75,-.95]);
-   const st=V3.a(eye,V3.a(V3.k([-Math.sin(yaw),0,-Math.cos(yaw)],.5),[Math.cos(yaw)*.25,-.45,-Math.sin(yaw)*.25]));const T=pet.t;let pos;
-   if(T<.45)pos=V3.l(st,pet.kind==='car'?head:neck,T/.45);else if(T<1.9)pos=pet.kind==='car'?V3.l(head,V3.a(head,[0,-.05,0]),Math.sin(T*6)*.5+.5):V3.l(neck,head,Math.sin((T-.45)*5)*.5+.5);else pos=V3.l(pet.kind==='car'?head:neck,st,Math.min(1,(T-1.9)/.4));
-   const hm=M4.ch(M4.T(...pos),M4.RY(yaw));R.draw(handM,hm);if(pet.kind==='car'&&T<1.6)R.draw(carrotM,M4.ch(hm,M4.T(0,.05,-.12),M4.S(Math.max(.15,1-Math.max(0,T-.6))),M4.RX(-1.4)));
-   if(T>.5&&T<1.9&&Math.random()<.08*dt)heart(R.project(V3.a(head,[0,.3,0])));
-   if(T>2.3)pet=null}
+  if(pet){pet.t+=dt/60;const a=pet.a,T=pet.t,alp=a.mod.alpaca,NM=a.mod.neckM||M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw),M4.S(a.mod.sc||1));
+   const fw=[-Math.sin(yaw),0,-Math.cos(yaw)],rt=[Math.cos(yaw),0,-Math.sin(yaw)],sh=V3.a(eye,V3.a(V3.a(V3.k(fw,-.05),V3.k(rt,.34)),[0,-.5,0])),rest=V3.a(eye,V3.a(V3.a(V3.k(fw,.42),V3.k(rt,.18)),[0,-.5,0]));
+   const W=pt=>M4.xp(NM,pt),Wn=v=>V3.n(M4.xd(NM,v)),L=M4.xp(M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw)),[0,0,0]),sideS=V3.d(V3.s(eye,L),M4.xd(M4.RY(a.yaw),[1,0,0]))>0?1:-1;
+   const fr=[0,.67,-.74];let P,N,F,curl=.15;
+   if(pet.kind==='car'){const mouth=alp?[0,1.95,-.85]:[0,1.58,-1.92];P=W(V3.a(mouth,[0,-.06,-.06]));N=[0,1,0];F=V3.s(P,eye);curl=.05;
+    const out=T<.5?T/.5:T<2.2?1:Math.max(0,1-(T-2.2)/.5),pp=V3.l(rest,P,out*out*(3-2*out));
+    drawHand(R,HAND,pp,N,F,curl,sh);if(T<1.9)R.draw(carrotM,M4.ch(frameM(V3.a(pp,[0,.04,0]),[0,1,0],F),M4.T(0,0,.06),M4.S(Math.max(.15,1-Math.max(0,T-.8)*.9)),M4.RX(-1.5)));
+    if(T>.6&&T<2&&Math.random()<.08*dt)heart(R.project(V3.a(P,[0,.35,0])));if(T>2.8)pet=null}
+   else{// 0-.5 naar het voorhoofd, 3 halen over de neus, dan 3 klopjes op de hals, terug
+    const fh0=alp?[0,2.12,-.75]:[0,2.12,-1.47],fh1=alp?[0,1.98,-.86]:[0,1.84,-1.73],nk0=alp?[sideS*.13,1.7,-.55]:[sideS*.2,1.92,-1.08],nk1=alp?[sideS*.15,1.45,-.45]:[sideS*.25,1.62,-.86];
+    const onF=u=>[W(V3.a(V3.l(fh0,fh1,u),V3.k(fr,.06))),Wn(alp?[0,.6,-.8]:fr),V3.s(W(fh1),W(fh0))],onN=u=>[W(V3.l(nk0,nk1,u)),Wn([sideS,.25,0]),V3.s(W(nk1),W(nk0))];
+    let pp,q;
+    if(T<.5){q=onF(0);const k=T/.5;pp=V3.l(rest,q[0],k*k*(3-2*k))}
+    else if(T<2.3){const u=(T-.5)/1.8*3,ph2=u%1;const k=ph2<.75?ph2/.75:1-(ph2-.75)/.25;q=onF(k);const lift=ph2>.75?Math.sin((ph2-.75)/.25*Math.PI)*.04:0;pp=V3.a(q[0],V3.k(q[1],lift));curl=.1+(ph2>.75?.3:0)}
+    else if(T<2.6){const k=(T-2.3)/.3,a0=onF(1)[0];q=onN(.3);pp=V3.l(a0,q[0],k*k*(3-2*k));pp=V3.a(pp,V3.k(q[1],Math.sin(k*Math.PI)*.08))}
+    else if(T<3.8){const u=(T-2.6)/1.2*3,ph2=u%1;q=onN(.3+Math.floor(u)*.18);const lift=Math.max(0,Math.sin(ph2*Math.PI))*.07;pp=V3.a(q[0],V3.k(q[1],lift));curl=.05+lift*2;
+     if(ph2<.1&&!pet['p'+Math.floor(u)]){pet['p'+Math.floor(u)]=1;heart(R.project(V3.a(q[0],[0,.25,0])))}}
+    else{q=onN(.66);const k=Math.min(1,(T-3.8)/.45);pp=V3.l(q[0],rest,k*k*(3-2*k))}
+    drawHand(R,HAND,pp,q[1],q[2],curl,sh);
+    if(T>.6&&T<2.3&&Math.random()<.06*dt)heart(R.project(V3.a(W(fh0),[0,.25,0])));
+    if(T>4.3)pet=null}}
   if(spit){spit.t+=dt;const tgt=[eye[0],eye[1]-.05,eye[2]],dv=V3.s(tgt,spit.p),dl=Math.hypot(...dv);spit.p=V3.a(spit.p,V3.k(dv,Math.min(1,.28*dt/dl)));spit.p[1]+=Math.sin(spit.t*.15)*.01;R.draw(spitM,M4.T(...spit.p),{alpha:.85});
    if(dl<.35){spit=null;splat()}}
   if(dog){dogP.a+=Math.sin(ph*1.3)*.02*dt;dogP.x+=(px+1.2-dogP.x)*.01*dt;dogP.z+=(pz-1.5-dogP.z)*.01*dt;R.blob(dogP.x,dogP.z,.25,.45,.2,.06);R.draw(dog,M4.ch(M4.T(dogP.x,0,dogP.z),M4.RY(Math.atan2(-(px-dogP.x),-(pz-dogP.z)))))}

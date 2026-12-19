@@ -28,7 +28,7 @@ function playWash(h,done){
  const bodyM0=M4.S(sc),pts=[];
  const addP=(list,mat,leg)=>list.forEach(q=>{const wp=M4.xp(mat,q.p),wn=V3.n(M4.xd(mat,q.n));pts.push({p:wp,n:wn,leg,head:!leg&&q.p[2]<-1.2&&q.p[1]>1.45,w:q.w})});
  if(!alp){const P=horseMudPts(hm);addP(P.B.filter((q,i)=>i%2===0),bodyM0,false);const LM=legMats(hm,bodyM0,'halt',0);for(const k in P.L){addP(P.L[k].up.filter((q,i)=>i%2===0),LM[k].up,true);addP(P.L[k].lo,LM[k].lo,true)}
-  const hg=geoPts(hm.bodyG,11,(p)=>p[2]<-1.2&&p[1]>1.45);addP(hg.map(q=>({...q,w:.15})),bodyM0,false)}
+  const hg=geoPts(hm.neckG,9,(p,n)=>n[1]>-.5);addP(hg.map(q=>({...q,w:.15})),bodyM0,false)}
  else{for(let i=0;i<160;i++){const a=hash3(i,1,1)*6.28,b=hash3(i,2,2)*3.14,p=[Math.cos(a)*Math.sin(b)*.42,1+Math.cos(b)*.45,(hash3(i,3,3)-.5)*1.3];pts.push({p,n:V3.n([p[0],p[1]-1,0]),leg:false,head:false,w:.6})}}
  const start=Math.min(100,(h.dirt||0)+15),sweat=(h.sweat||0)/100;
  pts.forEach((q,i)=>{q.mud=hash3(i,5,9)<start/100*(q.w*1.3)?.6+hash3(i,6,6)*.4:0;q.sweat=!q.leg&&q.p[1]>1.1&&hash3(i,7,7)<sweat?1:0;q.wet=0;q.foam=0;q.drop=0;q.c=Math.floor(hash3(i,8,8)*3);q.s=(.03+hash3(i,9,9)*.035)*sc});
@@ -67,7 +67,7 @@ function playWash(h,done){
   const shake=startle>0?Math.sin(startle*.6)*.25*(startle/70):0,root=M4.ch(M4.T(shake*.15,0,0),M4.RY(shake*.2));
   R.draw(sky,M4.T(eye[0],-30,eye[2]),{unlit:1});R.draw(scene);
   const S0=stats();
-  drawHorse(R,hm,root,{gait:'halt',ph,wet:Math.min(1,S0.wet*1.3+pts.reduce((a,q)=>a+q.wet,0)/total*.5),pitch:startle>0?-.12*Math.sin(startle*.15):0,tail:Math.sin(t*1.3)*.25,shake:startle>0?.3:0});
+  drawHorse(R,hm,root,{gait:'halt',ph,wet:Math.min(1,S0.wet*1.3+pts.reduce((a,q)=>a+q.wet,0)/total*.5),pitch:startle>0?-.12*Math.sin(startle*.15):0,tail:Math.sin(t*1.3)*.25,shake:startle>0?.3:0,ears:startle>0?-1:calm>0?1:0,look:startle>0?.5*Math.sin(startle*.1):Math.max(-.5,Math.min(.5,Math.sin(yaw)*.5))});
   for(const q of pts){const p=M4.xp(root,q.p);if(q.mud>.05){const sz=q.s*(.4+q.mud*.8),pp=V3.a(p,V3.k(q.n,.01));R.draw(mudB[q.c],orientM(pp,q.n,sz),{noShadow:1});if(q.mud>.3)R.draw(mudB[(q.c+1)%3],orientM(V3.a(pp,[sz*.9,-sz*.5,sz*.4]),q.n,sz*.6),{noShadow:1})}
    if(q.foam>.05)R.draw(blob,orientM(V3.a(p,V3.k(q.n,.02+q.foam*.02)),q.n,q.s*(.5+q.foam)),{noShadow:1,tint:[1,1,1]});
    else if(q.sweat>.3)R.draw(blob,orientM(V3.a(p,V3.k(q.n,.008)),q.n,q.s*.5),{noShadow:1,tint:[.95,.93,.86],alpha:.75})}

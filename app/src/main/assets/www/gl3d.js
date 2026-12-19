@@ -80,7 +80,7 @@ function Renderer3D(cv){
    else if(base.r>base.b+.1&&base.g>base.b){base*=.82+.32*fbm(q*vec3(1.3,9.,1.3))+.08*(n3(q*40.)-.5);}
    else base*=.92+.14*n3(q*5.);}
   base*=1.-.38*wet*(.7+.3*n3(q*12.));
-  vec3 lin=pow(max(base,0.),vec3(2.2));vec3 Ld=normalize(L);float nl=max(dot(N,Ld),0.),sh=shad(vW,nl);
+  vec3 lin=pow(max(base,0.),vec3(2.2));vec3 Ld=normalize(L);float hw=step(3.5,mat)*step(mat,4.5)*.3,nl=max((dot(N,Ld)+hw)/(1.+hw),0.),sh=shad(vW,nl);
   vec3 hemi=mix(pow(gnd,vec3(2.2)),pow(sky,vec3(2.2)),N.y*.5+.5);vec3 V=normalize((eye-vW)*.01),H=normalize(Ld+V);
   float hair=step(3.5,mat)*step(mat,4.5);float sp=pow(max(dot(N,H),0.),mix(18.,40.,hair)+wet*60.)*(mix(.04,.16,hair)+wet*.9);
   vec3 sun=vec3(1.,.92,.78)*sunI*1.05;
@@ -189,6 +189,21 @@ function gStrand(g,p0,dir,side,len,w,c,curl=.15){const segs=4;let p=p0,d=V3.n(di
   [[a,col0],[b,col0],[d2,col1],[a,col0],[d2,col1],[c2,col1]].forEach(([v,cc])=>g.v(v,n,cc));p=q;d=nd}}
 function orientM(p,n,s){const up=V3.n(n),r=Math.abs(up[1])>.9?[1,0,0]:[0,1,0],t1=V3.n(V3.x(r,up)),t2=V3.x(up,t1),m=M4.id();
  m[0]=t1[0]*s;m[1]=t1[1]*s;m[2]=t1[2]*s;m[4]=up[0]*s;m[5]=up[1]*s;m[6]=up[2]*s;m[8]=t2[0]*s;m[9]=t2[1]*s;m[10]=t2[2]*s;m[12]=p[0];m[13]=p[1];m[14]=p[2];return m}
+function frameM(p,n,fwd,sx=1,sy=1,sz=1){const y=V3.n(n);let z=V3.s(fwd,V3.k(y,V3.d(fwd,y)));z=V3.d(z,z)<1e-6?V3.n(V3.x([1,0,0],y)):V3.n(z);const x=V3.x(y,z),m=M4.id();
+ m[0]=x[0]*sx;m[1]=x[1]*sx;m[2]=x[2]*sx;m[4]=y[0]*sy;m[5]=y[1]*sy;m[6]=y[2]*sy;m[8]=z[0]*sz;m[9]=z[1]*sz;m[10]=z[2]*sz;m[12]=p[0];m[13]=p[1];m[14]=p[2];return m}
+// hand: handpalm in xz-vlak, vingers naar +z, handpalm aan de -y kant
+function buildHand(R,skin=[.93,.76,.62],sleeve=[.16,.26,.48]){const pal=new Geo();pal.add(gEll(.045,.017,.052,skin,12));pal.add(gEll(.03,.02,.035,skin,10,0,.004,-.045));
+ const fing=[-.03,-.01,.01,.03].map((x,i)=>{const g=new Geo(),L=[.045,.052,.05,.04][i];g.add(gCyl(.0095,.0085,0,L,skin,8,false),M4.RX(Math.PI/2));g.add(gEll(.0095,.0095,.0095,skin,6,0,0,L));
+  const g2=new Geo();g2.add(gCyl(.0085,.0075,0,L*.8,skin,8,false),M4.RX(Math.PI/2));g2.add(gEll(.0082,.0082,.009,skin,6,0,0,L*.8));g2.add(gEll(.006,.002,.007,[.97,.85,.8],6,0,.007,L*.75));return {a:R.mesh(g),b:R.mesh(g2),x,L}});
+ const th=new Geo();th.add(gCyl(.011,.009,0,.045,skin,8,false),M4.RX(Math.PI/2));th.add(gEll(.0095,.0095,.01,skin,6,0,0,.045));
+ const arm=new Geo();arm.add(gCyl(.028,.032,0,1,skin,10,false));const sl=new Geo();sl.add(gCyl(.048,.042,0,1,sleeve,12,false));sl.add(gCyl(.05,.05,.96,1.0,sc3(sleeve,.7),12,false));
+ return {pal:R.mesh(pal),fing,th:R.mesh(th),arm:R.mesh(arm),sl:R.mesh(sl)}}
+// teken hand op plek p, handpalm tegen normaal n, vingers richting fwd; curl 0..1; schouder s
+function drawHand(R,H,p,n,fwd,curl,sh){const M=frameM(V3.a(p,V3.k(n,.022)),n,fwd);R.draw(H.pal,M);
+ H.fing.forEach(f=>{const b=M4.ch(M,M4.T(f.x,0,.045),M4.RX(.15+curl*.5));R.draw(f.a,b);R.draw(f.b,M4.ch(b,M4.T(0,0,f.L),M4.RX(.2+curl*.7)))});
+ R.draw(H.th,M4.ch(M,M4.T(.042,.004,-.01),M4.RY(.9),M4.RX(.2+curl*.3)));
+ if(sh){const w=M4.xp(M,[0,.005,-.07]),d=V3.s(w,sh),L=Math.hypot(...d),cut=Math.max(.05,L-.16),side=V3.x(d,[0,1,0]);
+  R.draw(H.arm,frameM(V3.a(sh,V3.k(d,cut/L)),d,side.every(v=>v===0)?[1,0,0]:side,1,L-cut,1));R.draw(H.sl,frameM(sh,d,side.every(v=>v===0)?[1,0,0]:side,1,cut,1))}}
 function geoPts(g,step,keep){const o=[];for(let i=0;i<g.p.length/3;i+=step){const p=[g.p[i*3],g.p[i*3+1],g.p[i*3+2]],n=[g.n[i*3],g.n[i*3+1],g.n[i*3+2]];if(!keep||keep(p,n))o.push({p,n})}return o}
 const MUDC=[[.3,.2,.11],[.38,.27,.15],[.47,.37,.24]];
 function mudGeo(pts,amt,seed){const g=new Geo();pts.forEach((q,i)=>{const r=hash3(i,seed,.7);if(r>amt*q.w)return;const s=.025+hash3(i,seed,2.3)*.035,pp=V3.a(q.p,V3.k(q.n,.008)),c=Math.floor(hash3(i,seed,5)*3);
@@ -208,26 +223,40 @@ function buildHorse(R,h){
  const torso=[[1.22,1.64,1.54,.05],[1.14,1.76,1.26,.22],[.98,1.84,1.13,.32],[.72,1.86,1.08,.38],[.42,1.81,1.02,.4],[.1,1.78,.98,.41],[-.2,1.8,.98,.4],[-.45,1.86,1.0,.37],[-.65,1.9,1.05,.32],[-.82,1.82,1.1,.27],[-.96,1.66,1.16,.19],[-1.04,1.5,1.24,.07]];
  body.add(gLoft(torso.map(([z,t,b,w])=>({c:[0,(t+b)/2,z],u:X,v:Y,a:w,b:(t-b)/2})),cf,28));
  body.add(gEll(.22,.3,.2,cf,20,0,1.42,-.88));
- // hals met gebogen kam
+ // hals met gebogen kam (apart, zodat hij kan knikken en draaien)
+ const nk=new Geo(),ears=[];
  const nb=[0,1.5,-.72],np=[0,2.1,-1.42],ncp=[0,2.04,-.9];
- body.add(gLoft(curveRings(nb,np,ncp,[[0,.25,.42,-.04],[.2,.21,.33,-.03],[.45,.16,.25,-.02],[.75,.13,.19,0],[1,.11,.15,0]]),cf,22,false));
+ nk.add(gLoft(curveRings(nb,np,ncp,[[-.05,.27,.44,-.05],[0,.25,.42,-.04],[.2,.21,.33,-.03],[.45,.16,.25,-.02],[.75,.13,.19,0],[1,.11,.15,0]]),cf,24,false));
  // hoofd: van achterhoofd naar neus
  const hd=V3.n([0,-.74,-.67]),hp=V3.a(np,[0,.02,-.02]),hm=V3.a(hp,V3.k(hd,.66)),hc=V3.a(V3.a(hp,V3.k(hd,.33)),[0,.03,-.04]);
  const front=V3.n([0,.67,-.74]);
- const faceFn=(x,y,z,n)=>{const f=V3.d(n||[0,0,0],front);if(donkey&&V3.d(V3.s([x,y,z],hp),hd)>.48)return [.88,.85,.8];
-  if(!uni&&!donkey&&f>.3){const along=V3.d(V3.s([x,y,z],hp),hd);if((mk.face===2&&Math.abs(x)<.05)||(mk.face===1&&Math.abs(x)<.045&&along>.12&&along<.24)||(mk.face===3&&Math.abs(x)<.09))return white}
-  return V3.d(V3.s([x,y,z],hp),hd)>.52?sc3(base,.8):base};
- body.add(gLoft(curveRings(hp,hm,hc,[[-.08,.03,.03,0],[0,.1,.12,0],[.12,.135,.17,.01],[.3,.14,.2,-.04],[.5,.115,.145,-.02],[.72,.095,.115,0],[.88,.09,.105,0],[.97,.07,.08,0],[1,.02,.02,0]]),faceFn,20));
+ const faceFn=(x,y,z,n)=>{const f=V3.d(n||[0,0,0],front),along=V3.d(V3.s([x,y,z],hp),hd);if(donkey&&along>.48)return [.88,.85,.8];
+  if(!uni&&!donkey&&f>.3){if((mk.face===2&&Math.abs(x)<.05)||(mk.face===1&&Math.abs(x)<.045&&along>.12&&along<.24)||(mk.face===3&&Math.abs(x)<.09))return white}
+  return along>.5?mixc(base,sc3(base,.62),Math.min(1,(along-.5)*6)):base};
+ nk.add(gLoft(curveRings(hp,hm,hc,[[-.08,.03,.03,0],[0,.1,.12,0],[.1,.135,.17,.01],[.22,.15,.215,-.035],[.34,.135,.2,-.05],[.5,.112,.145,-.025],[.66,.093,.112,-.005],[.82,.088,.1,0],[.92,.096,.1,-.005],[.98,.08,.085,-.01],[1,.03,.03,-.01]]),faceFn,24));
  const H=t=>V3.a(hp,V3.k(hd,t));
- [-1,1].forEach(s=>body.add(gEll(.04,.1,.1,faceFn,14,...V3.a(H(.22),[s*.08,-.06,.05]))));
- [-1,1].forEach(s=>{const e=V3.a(H(.24),[s*.13,.03,0]);body.add(gEll(.032,.026,.036,dark,10,...e));body.add(gEll(.011,.011,.011,[1,1,1],6,e[0]+s*.022,e[1]+.012,e[2]-.012));
-  body.add(gEll(.045,.012,.04,sc3(base,.7),8,e[0],e[1]+.03,e[2]+.005));
-  const ns=V3.a(H(.66),V3.a(V3.k(front,.025),[s*.045,0,0]));body.add(gEll(.022,.03,.018,dark,8,...ns));
-  const ear=V3.a(hp,[s*.07,.08,.06]);const earL=donkey?.38:.17;
-  body.add(gLoft([{c:ear,u:X,v:Z,a:.045,b:.03},{c:V3.a(ear,[s*.02,earL*.5,.02]),u:X,v:Z,a:.04,b:.025},{c:V3.a(ear,[s*.035,earL,.02]),u:X,v:Z,a:.006,b:.006}],base,10))});
- body.add(gEll(.06,.03,.05,dark,8,...V3.a(H(.7),V3.k(front,-.05))));
+ nk.add(gEll(.115,.15,.13,faceFn,18),M4.T(...V3.a(H(.09),[0,-.035,.045])));
+ // ronde kaken, wenkbrauwen, ogen met oogleden
+ [-1,1].forEach(s=>{nk.add(gEll(.025,.085,.08,faceFn,16),M4.ch(M4.T(...V3.a(H(.25),[s*.085,-.06,.05])),M4.RX(-.75)));
+  const e=V3.a(H(.2),[s*.125,.045,-.01]);
+  nk.add(gEll(.03,.03,.04,faceFn,10),M4.T(e[0]-s*.006,e[1]+.025,e[2]-.004));
+  nk.add(gEll(.016,.019,.027,[.05,.035,.025],12),M4.ch(M4.T(e[0]-s*.004,e[1],e[2]),M4.RY(s*.35)));
+  nk.add(gEll(.0045,.0045,.0045,[1,1,1],6),M4.T(e[0]+s*.01,e[1]+.008,e[2]-.014));
+  nk.add(gEll(.026,.012,.036,faceFn,10),M4.T(e[0]-s*.002,e[1]+.02,e[2]));
+  // neusgaten als schuine sneetjes
+  const ns=V3.a(H(.6),V3.a(V3.k(front,.045),[s*.052,0,0]));nk.add(gEll(.012,.032,.02,[.04,.03,.03],8),M4.ch(M4.T(...ns),M4.RZ(s*.35),M4.RX(-.4)));
+  nk.add(gEll(.02,.035,.026,faceFn,8),M4.ch(M4.T(ns[0]+s*.008,ns[1]+.004,ns[2]+.006),M4.RZ(s*.35),M4.RX(-.4)));
+  // oren: komvormig met donkere binnenkant
+  const ear=V3.a(hp,[s*.075,.07,.07]),eL=donkey?.36:.17,eg=new Geo(),inC=sc3(base,.35),tipC=C[2]&&rgb(C[2])[0]<.2&&base[0]>.25?mane:base;
+  eg.add(gLoft([{c:[0,0,0],u:X,v:Z,a:.045,b:.032},{c:[s*.012,eL*.45,.005],u:X,v:Z,a:.042,b:.03},{c:[s*.022,eL*.85,0],u:X,v:Z,a:.02,b:.014},{c:[s*.026,eL,0],u:X,v:Z,a:.004,b:.004}],(x,y)=>y>eL*.8?tipC:base,12));
+  eg.add(gEll(.028,eL*.38,.01,inC,10),M4.T(s*.012,eL*.42,-.026));
+  ears.push({m:R.mesh(eg),p:ear,s})});
+ // lippen en kin
+ nk.add(gEll(.065,.035,.055,sc3(base,.6),10),M4.T(...V3.a(H(.62),V3.k(front,-.055))));
+ nk.add(gEll(.045,.03,.05,sc3(base,.55),8),M4.T(...V3.a(H(.56),V3.k(front,-.085))));
+ nk.add(gRod(V3.a(H(.63),[-.055,0,0]),V3.a(H(.63),[.055,0,0]),.004,.004,[.08,.06,.05],6),M4.T(...V3.k(front,-.045)));
  // manen
- if(donkey){for(let i=0;i<12;i++){const t=i/11,p=bez(nb,ncp,np,t);body.add(gEll(.035,.06,.05,mane,8,p[0],p[1]+.18-t*.05,p[2]+.06))}}
+ if(donkey){for(let i=0;i<12;i++){const t=i/11,p=bez(nb,ncp,np,t);nk.add(gEll(.035,.06,.05,mane,8,p[0],p[1]+.18-t*.05,p[2]+.06))}}
  else{const RB=[[1,.45,.7],[1,.75,.3],[1,.93,.35],[.45,.9,.6],[.4,.78,1],[.66,.5,1]];
   for(let gi=0;gi<8;gi++){const g=new Geo(),t=(gi+.5)/8,p=bez(nb,ncp,np,t),tg=bezT(nb,ncp,np,t),v=V3.n(V3.x(X,tg)),q=V3.a(p,V3.k(v,.3-.15*t+.03));
    g.add(gEll(.035,.04,.11,uni?RB[gi%6]:sc3(mane,.85),8),M4.ch(M4.T(...V3.k(v,-.015)),M4.RX(Math.atan2(tg[1],-tg[2]))));
@@ -235,9 +264,9 @@ function buildHorse(R,h){
     gStrand(g,V3.a(o,[.01+hh*.02,0,0]),V3.a(V3.k(v,-.5),[.75,-.4,0]),tg,len,.03,c,.2+hh*.2)}
    (mod_mane||(mod_mane=[])).push({m:R.mesh(g),q})}
   {const g=new Geo(),q=V3.a(hp,[0,.06,-.06]);for(let j=0;j<10;j++){const hh=hash3(j,7,1);gStrand(g,[(hh-.5)*.08,0,0],[(hh-.5)*.3,.2,-1],[1,0,0],.16+hh*.08,.022,uni?RB[j%6]:mane,1.4)}(mod_mane||(mod_mane=[])).push({m:R.mesh(g),q,fore:1})}}
- if(uni)body.add(gCyl(.05,0,0,.55,(x,y)=>mixc([1,.95,.7],[.93,.72,.2],y/.55),12,false),M4.ch(M4.T(...V3.a(hp,[0,.05,-.12])),M4.RX(-.45)));
- if(!uni&&!donkey&&h.age>=1){const hc2=rgb(h.halter||'#d33b2c');body.add(gLoft(curveRings(V3.a(H(.5),[0,.02,0]),V3.a(H(.5),[0,.021,0]),V3.a(H(.5),[0,.0205,0]),[[0,.135,.14,0],[1,.135,.14,0]]),hc2,18,false));
-  body.add(gLoft(curveRings(V3.a(H(.08),[0,0,0]),V3.a(H(.081),[0,0,0]),V3.a(H(.0805),[0,0,0]),[[0,.13,.16,0],[1,.13,.16,0]]),hc2,18,false))}
+ if(uni)nk.add(gCyl(.05,0,0,.55,(x,y)=>mixc([1,.95,.7],[.93,.72,.2],y/.55),12,false),M4.ch(M4.T(...V3.a(hp,[0,.05,-.12])),M4.RX(-.45)));
+ if(!uni&&!donkey&&h.age>=1){const hc2=rgb(h.halter||'#d33b2c');nk.add(gLoft(curveRings(V3.a(H(.5),[0,.02,0]),V3.a(H(.5),[0,.021,0]),V3.a(H(.5),[0,.0205,0]),[[0,.135,.14,0],[1,.135,.14,0]]),hc2,18,false));
+  nk.add(gLoft(curveRings(V3.a(H(.08),[0,0,0]),V3.a(H(.081),[0,0,0]),V3.a(H(.0805),[0,0,0]),[[0,.13,.16,0],[1,.13,.16,0]]),hc2,18,false))}
  // staart in stukjes (zwaait mee)
  let tail;if(donkey){tail=new Geo();tail.add(gCyl(.035,.025,0,-.6,base,8));tail.add(gEll(.07,.16,.07,mane,10,0,-.68,0));tail=R.mesh(tail)}
  else{const rr=[.06,.07,.08,.085,.08,.06,.02];tail=[0,1,2,3,4,5].map(i=>{const g=new Geo(),RB=[[1,.45,.7],[1,.75,.3],[1,.93,.35],[.45,.9,.6],[.4,.78,1],[.66,.5,1]];
@@ -250,14 +279,18 @@ function buildHorse(R,h){
  const legs={};
  [['LF',-1,1],['RF',1,1],['LH',-1,0],['RH',1,0]].forEach(([k,sd,f])=>{
   const sock=mk.legs===3||(mk.legs>=1&&k==='RF')||(mk.legs>=2&&k==='LH');const L1=f?.5:.55,L2=f?.7:.75;
-  const lc=(x,y)=>sock&&y<-L2*.5?white:(C[3]==='dorsal'||C[3]==='roan'||C[3]==='dapple'?sc3(base,.6):base);
+  const pts=mane[0]<.2&&base[0]>.3&&!uni&&!donkey,lc=(x,y)=>sock&&y<-L2*.5?white:pts&&y<-.08?mixc(base,mane,Math.min(1,(-.08-y)*8)):(C[3]==='dorsal'||C[3]==='roan'||C[3]==='dapple'?sc3(base,.6):base);
   const up=f?gLoft(legRings([[.12,.16,.19,0],[0,.155,.18,0],[-.18,.12,.14,.01],[-.36,.085,.095,.01],[-L1-.02,.075,.08,0]]),cf,16):gLoft(legRings([[.15,.2,.28,.02],[0,.19,.27,.03],[-.22,.14,.18,.05],[-.42,.085,.11,.05],[-L1-.02,.075,.1,.04]]),cf,16);
   const lo=new Geo();
   lo.add(gLoft(legRings(f?[[.03,.07,.08,0],[-.05,.058,.065,0],[-.2,.048,.055,0],[-.44,.047,.052,.005],[-.5,.06,.065,.01],[-.55,.055,.058,0],[-.59,.05,.052,-.005]]:[[.03,.07,.1,.02],[-.06,.055,.075,.01],[-.25,.048,.058,0],[-.5,.047,.052,.005],[-.56,.06,.065,.01],[-.61,.055,.058,0],[-.64,.05,.052,-.005]]),lc,14));
+  lo.add(f?gEll(.072,.075,.085,lc,12,0,-.02,-.008):gEll(.06,.08,.07,lc,12,0,0,.03));if(!f)lo.add(gEll(.035,.06,.05,lc,10,0,.04,.085));
+  lo.add(gEll(.065,.055,.07,lc,12,0,f?-.5:-.56,.012));
+  up.add(f?gEll(.15,.2,.17,cf,16,0,.08,0):gEll(.18,.26,.25,cf,16,0,.08,.03));
+  if(f)up.add(gEll(.02,.035,.012,[.2,.17,.14],6,-sd*.075,-.32,.02));
   if(B.f)lo.add(gEll(.09,.13,.1,C[3]==='pinto'?white:sc3(mane,1.1),10,0,-L2+.14,.04));
   lo.add(gLoft(legRings([[-L2+.11,.056,.058,-.01],[-L2+.03,.075,.085,-.02],[-L2,.08,.09,-.025]]),hoofC,14));
   legs[k]={up:R.mesh(up),lo:R.mesh(lo),upG:up,loG:lo,x:sd*(f?.2:.19),y:f?1.2:1.3,z:f?-.6:.68,L1,f}});
- return {body:R.mesh(body),bodyG:body,mane:mod_mane||[],tail,legs,sc:B.sc*(h.age<1?.62:h.age<3?.85:1),w:horseWeight(h),donkey,alpaca:false,seed:(h.id||1)*1.37,dirt:h.dirt||0,wet:(h.sweat||0)/140};
+ return {body:R.mesh(body),bodyG:body,neck:R.mesh(nk),neckG:nk,nb,ears,mane:mod_mane||[],tail,legs,sc:B.sc*(h.age<1?.62:h.age<3?.85:1),w:horseWeight(h),donkey,alpaca:false,seed:(h.id||1)*1.37,dirt:h.dirt||0,wet:(h.sweat||0)/140};
 }
 function buildAlpaca(R,h){const C=COATS[h.coat]||COATS.alpaca,c=rgb(C[1]),g=new Geo(),fl=(x,y,z)=>sc3(c,.9+.2*noise3(x*12,y*12,z*12));
  g.add(gEll(.38,.36,.62,fl,14,0,1.0,0));g.add(gCyl(.16,.13,0,.85,fl,12),M4.ch(M4.T(0,1.2,-.5),M4.RX(-.15)));g.add(gEll(.15,.14,.22,fl,12,0,2.05,-.66));g.add(gEll(.1,.09,.1,sc3(c,1.15),10,0,2.0,-.86));
@@ -280,13 +313,19 @@ function legMats(mod,bodyM,g,ph,st={}){const o={};for(const k in mod.legs){const
 function drawHorse(R,mod,root,st){
  const ph=st.ph||0,g=st.gait||'halt',bob=g==='halt'?Math.sin(ph*2)*.008:Math.abs(Math.sin(ph*Math.PI*2))*(g==='walk'?.02:g==='trot'?.06:.08);
  const bodyM=M4.ch(root,M4.S(mod.sc),M4.T(0,bob,0),M4.RX(st.pitch||0)),HM={mat:4,wet:Math.min(1,st.wet??mod.wet??0)};st.dirt=st.dirt??mod.dirt;
- R.draw(mod.body,bodyM,HM);
+ const tt=performance.now()/1000,sd=mod.seed||1,breath=1+Math.sin(tt*(g==='halt'?1.6:3.5)+sd)*.012;
+ R.draw(mod.body,M4.ch(bodyM,M4.T(0,1.4,0),M4.S(breath,1+(breath-1)*.6,1),M4.T(0,-1.4,0)),HM);
+ let neckM=bodyM;mod.neckM=bodyM;
+ if(mod.neck){const nodA=g==='walk'?.07:g==='trot'?.03:g==='canter'?.09:g==='gallop'?.12:.015,nod=Math.sin(ph*Math.PI*(g==='walk'?4:2)+(g==='halt'?tt*.7+sd:0))*nodA+(st.headDown||0)+(st.jump?(st.jump>0?.18:-.12):0),look=Math.max(-.7,Math.min(.7,st.look||0));
+  neckM=M4.ch(bodyM,M4.T(...mod.nb),M4.RY(look),M4.RX(-nod),M4.T(-mod.nb[0],-mod.nb[1],-mod.nb[2]));R.draw(mod.neck,neckM,HM);mod.neckM=neckM;
+  mod.ears.forEach((e,i)=>{const fl=Math.max(0,Math.sin(tt*.9+sd*3+i*2.1))**12,back=st.ears<0?-.9:st.ears>0?.25:(g==='gallop'?-.25:0);
+   R.draw(e.m,M4.ch(neckM,M4.T(...e.p),M4.RX(back-fl*.5),M4.RZ(e.s*(.12+fl*.5)),M4.RY(-e.s*fl*.6)),HM)})}
  const LM=legMats(mod,bodyM,g,ph,st);for(const k in LM){R.draw(mod.legs[k].up,LM[k].up,HM);R.draw(mod.legs[k].lo,LM[k].lo,HM)}
  const mud=st.dirt>4&&!mod.alpaca?horseMud(R,mod,st.dirt):null;
  if(mud){const MM={mat:0,wet:HM.wet*.5};R.draw(mud.body,bodyM,MM);for(const k in LM)if(mud.legs[k]){R.draw(mud.legs[k].up,LM[k].up,MM);R.draw(mud.legs[k].lo,LM[k].lo,MM)}}
  const speed=g==='gallop'?1:g==='canter'?.75:g==='trot'?.45:g==='walk'?.15:0,wind=st.wind||0,t=performance.now()/1000;
  if(mod.mane)mod.mane.forEach((mn,i)=>{const sw=Math.sin(ph*Math.PI*2*(speed?1:.3)-i*.7+t*(speed?0:1.3))*(.08+speed*.25)+wind*.25*Math.sin(t*2.1+i)+(st.shake||0)*Math.sin(t*30+i);
-  const lift=mn.fore?-speed*.5:speed*.7+(HM.wet>.4?-.2:0);R.draw(mn.m,M4.ch(bodyM,M4.T(...mn.q),M4.RZ(mn.fore?sw*.5:sw-(HM.wet>.4?.25:0)),M4.RX(mn.fore?lift:lift*.6)),HM)});
+  const lift=mn.fore?-speed*.5:speed*.7+(HM.wet>.4?-.2:0);R.draw(mn.m,M4.ch(neckM,M4.T(...mn.q),M4.RZ(mn.fore?sw*.5:sw-(HM.wet>.4?.25:0)),M4.RX(mn.fore?lift:lift*.6)),HM)});
  const tw=(st.tail||0)+Math.sin(ph*Math.PI*2)*.12+wind*.2*Math.sin(t*1.7),lift=g==='gallop'?.7:g==='canter'?.45:g==='trot'?.15:0;
  if(Array.isArray(mod.tail)){let m=M4.ch(bodyM,M4.T(0,1.6,1.12),M4.RX(-.55-lift-(st.jump?.5:0)));
   mod.tail.forEach((seg,i)=>{m=M4.ch(m,M4.RZ(tw*.45+Math.sin(ph*Math.PI*2-i*.8+t*(speed?0:.9))*(.06+speed*.1)*(1+i*.4)),M4.RX(.1+i*.05-lift*.12));R.draw(seg,m,HM);m=M4.ch(m,M4.T(0,-.17,0))})}
