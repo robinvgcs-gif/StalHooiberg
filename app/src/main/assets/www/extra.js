@@ -255,3 +255,6 @@ addEventListener('DOMContentLoaded',()=>{if(!window.Android)return;const b=docum
  if(b){b.hidden=false;b.addEventListener('click',e=>{e.stopPropagation();window.Android.checkUpdate(true)})}
  try{if(v)v.textContent=`App-versie ${window.Android.version()}`}catch(e){}
  setTimeout(()=>{try{window.Android.checkUpdate(false)}catch(e){}},4000)});
+
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('gfx');if(!b)return;const lab=()=>b.textContent='3D: '+(GFX==='laag'?'snel (oudere telefoon)':'mooi (schaduwen)');lab();
+ b.onclick=()=>{GFX=GFX==='laag'?'hoog':'laag';try{localStorage.setItem('hooiberg-gfx',GFX)}catch(e){}lab();toast&&toast('3D-kwaliteit: '+(GFX==='laag'?'snel':'mooi'))}});

@@ -21,6 +21,7 @@ function outdoor(R,len,o={}){
  const g=new Geo(),half=len/2+80,trackW=o.trackW||7;
  const hf=(x,z)=>{const ax=Math.abs(x);if(ax<trackW+4)return 0;return (ax-trackW-4)*.06*(1+noise3(x*.03,0,z*.03))+Math.sin(z*.05+x*.02)*.6*Math.min(1,(ax-trackW-4)/10)};
  g.add(gPlane(260,len+200,52,Math.round((len+200)/6),hf,(x,y,z)=>{const ax=Math.abs(x);if(ax<trackW)return o.sand?mixc([.84,.72,.5],[.9,.8,.6],noise3(x*.4,0,z*.4)):mixc([.4,.62,.26],[.48,.7,.3],noise3(x*.3,0,z*.3)+(Math.floor(z/6)%2?.12:0));return mixc([.33,.56,.22],[.52,.72,.3],noise3(x*.08,y,z*.08))}),M4.T(0,0,-len/2+40));
+ if(GFX!=='laag')g.add(gGrass(Math.round(len*14),(u,v)=>{const sd=u<.5?-1:1,x=sd*(trackW+.6+Math.pow((u*2)%1,1.6)*34),z=40-v*(len+70);return [x,z,hf(x,z)]}));
  for(let i=0;i<Math.round(len/9);i++){const side=i%2?1:-1,z=-i*9+20-hash3(i,1,2)*6,x=side*(trackW+6+hash3(i,2,3)*30);g.add(gTree(x,z,.9+hash3(i,3,4)*.7,hash3(i,4,5)<.35?1:0))}
  for(let i=0;i<5;i++)g.add(gCloud(-120+i*60,50+hash3(i,9,9)*20,-len*.6-60-i*30,7+hash3(i,7,7)*5));
  if(o.fence){g.add(gFenceLine([-trackW-.5,0,30],[-trackW-.5,0,-len-30],1.1,[.96,.96,.96],2,3));g.add(gFenceLine([trackW+.5,0,30],[trackW+.5,0,-len-30],1.1,[.96,.96,.96],2,3))}

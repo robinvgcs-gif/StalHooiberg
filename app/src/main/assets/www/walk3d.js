@@ -57,6 +57,7 @@ function openWalk(start){
  const cars=Math.min(6,Math.floor(S.rep/14));for(let i=0;i<cars;i++){const cc=[RED,BLUE,WHITE,[.15,.15,.15],[.2,.6,.35],[.9,.55,.1]][i];e.add(gBox(1.8,.8,4,cc),M4.T(8+i*2.6,.55,8));e.add(gBox(1.6,.6,2,cc),M4.T(8+i*2.6,1.2,8.3));[-1,1].forEach(a=>[-1,1].forEach(b=>e.add(gCyl(.35,.35,0,.25,[.1,.1,.1],10),M4.ch(M4.T(8+i*2.6+a*.9,.35,8+b*1.3),M4.RZ(Math.PI/2)))))}
  for(let i=0;i<Math.min(8,Math.ceil(S.stock.hay/10));i++)e.add(gBox(1.1,.6,.7,[.88,.78,.45]),M4.T(-18+(i%4)*1.15-1.7,.3+Math.floor(i/4)*.6,15.2));
  if(wx!=='sneeuw')for(let i=0;i<4;i++)e.add(gCloud(-60+i*40,48,-90,8));
+ if(GFX!=='laag'&&wx!=='sneeuw')e.add(gGrass(9000,(u,v)=>{const x=-80+u*160,z=-60+v*140,r=Math.hypot(x,z);if(r>88)return null;if((Math.abs(x)<3&&z>-10&&z<42)||(Math.abs(z-14)<3&&x>-42&&x<42))return null;if(walls.some(w=>x>w[0]-1.5&&x<w[2]+1.5&&z>w[1]-1.5&&z<w[3]+1.5))return null;return [x,z,r>95?(r-95)*.15:0]}));
  const scene=R.mesh(e);
  const top=night?[.06,.09,.22]:wx==='regen'||wx==='storm'?[.42,.47,.55]:wx==='sneeuw'?[.7,.74,.8]:[.3,.52,.88],hor=night?[.9,.55,.4]:wx==='mist'?[.82,.84,.85]:[.82,.9,.97];
  const sky=R.mesh(skyDome(top,hor));
