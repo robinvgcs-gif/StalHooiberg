@@ -271,7 +271,7 @@ function playClinic(h,kind,done){
  const alp=BREEDS[h.b].k==='alpaca',room=R.mesh(e),hm=alp?buildAlpaca(R,h):buildHorse(R,{...h,age:Math.max(3,h.age)}),sc=alp?1:hm.sc;
  const Z=(p)=>[p[0]*sc,p[1]*sc,p[2]*sc];
  const zones={hals:[[.24,1.85,-1.05],[-.24,1.85,-1.05]],borst:[[.36,1.25,-.42],[-.36,1.25,-.42]],buik:[[.38,1.3,.2],[-.38,1.3,.2]],rug:[[0,1.8,.1]],achter:[[0,1.55,1.16]],hoofd:[[.15,1.95,-1.68],[-.15,1.95,-1.68],[0,2.05,-1.85]],mond:[[.1,1.6,-1.98],[-.1,1.6,-1.98]],keel:[[.12,1.78,-1.42],[-.12,1.78,-1.42]]};
- [['LF',-.2,-.62],['RF',.2,-.62],['LH',-.19,.68],['RH',.19,.68]].forEach(([k,x,z])=>{zones[k+'_been']=[[x,.5,z]];zones[k+'_hoef']=[[x,.06,z]]});
+ [['LF',-.2,-.62],['RF',.2,-.62],['LH',-.19,.7],['RH',.19,.7]].forEach(([k,x,z])=>{zones[k+'_been']=[[x,.5,z]];zones[k+'_hoef']=[[x,.06,z<0?z-.04:.77]]});
  if(alp)Object.assign(zones,{hals:[[.15,1.5,-.5],[-.15,1.5,-.5]],borst:[[.3,.95,-.4],[-.3,.95,-.4]],buik:[[.38,1,.05],[-.38,1,.05]],achter:[[0,1.05,.62]],hoofd:[[0,2.15,-.66]],mond:[[0,2.0,-.86]],keel:[[0,1.85,-.62]],rug:[[0,1.36,0]]});
  const weight=horseWeight(h);
  let tool=null,step=0,mist=0,streak=0,od=0,under=0,kicked=0,ph=0,kick=0,ang=.9,dragX=null,moved=0,msg='',dose=null;

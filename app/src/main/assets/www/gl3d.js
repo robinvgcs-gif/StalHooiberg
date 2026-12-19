@@ -220,24 +220,23 @@ function buildHorse(R,h){
  const cf=coatFn(h),white=[.96,.95,.92],hoofC=uni?[.92,.72,.2]:[.13,.1,.08],dark=[.03,.025,.02],mk=h.mk||{face:0,legs:0};
  const body=new Geo(),Z=[0,0,1],Y=[0,1,0],X=[1,0,0];let mod_mane=null;
  // romp: van achter (z+) naar voren (z-)
- const torso=[[1.22,1.64,1.54,.05],[1.14,1.76,1.26,.22],[.98,1.84,1.13,.32],[.72,1.86,1.08,.38],[.42,1.81,1.02,.4],[.1,1.78,.98,.41],[-.2,1.8,.98,.4],[-.45,1.86,1.0,.37],[-.65,1.9,1.05,.32],[-.82,1.82,1.1,.27],[-.96,1.66,1.16,.19],[-1.04,1.5,1.24,.07]];
- body.add(gLoft(torso.map(([z,t,b,w])=>({c:[0,(t+b)/2,z],u:X,v:Y,a:w,b:(t-b)/2})),cf,28));
+ const torso=[[1.22,1.64,1.54,.05],[1.14,1.76,1.26,.22],[.98,1.84,1.13,.32],[.72,1.86,1.08,.38],[.42,1.81,1.02,.4],[.1,1.78,.98,.41],[-.2,1.8,.98,.4],[-.45,1.86,1.0,.37],[-.65,1.9,1.05,.32],[-.82,1.82,1.1,.29],[-.96,1.66,1.16,.23],[-1.04,1.5,1.24,.07]];
+ body.add(gLoft(torso.map(([z,t,b,w])=>({c:[0,(t+b)/2,z],u:X,v:Y,a:w,b:(t-b)/2})),cf,36));
  body.add(gEll(.22,.3,.2,cf,20,0,1.42,-.88));
  // hals met gebogen kam (apart, zodat hij kan knikken en draaien)
  const nk=new Geo(),ears=[];
  const nb=[0,1.5,-.72],np=[0,2.1,-1.42],ncp=[0,2.04,-.9];
- nk.add(gLoft(curveRings(nb,np,ncp,[[-.05,.27,.44,-.05],[0,.25,.42,-.04],[.2,.21,.33,-.03],[.45,.16,.25,-.02],[.75,.13,.19,0],[1,.11,.15,0]]),cf,24,false));
+ nk.add(gLoft(curveRings(nb,np,ncp,[[-.05,.23,.44,-.05],[0,.225,.42,-.04],[.2,.2,.33,-.03],[.45,.16,.25,-.02],[.75,.13,.19,0],[.93,.12,.17,0],[1.06,.115,.16,0]]),cf,24,false));
  // hoofd: van achterhoofd naar neus
  const hd=V3.n([0,-.74,-.67]),hp=V3.a(np,[0,.02,-.02]),hm=V3.a(hp,V3.k(hd,.66)),hc=V3.a(V3.a(hp,V3.k(hd,.33)),[0,.03,-.04]);
  const front=V3.n([0,.67,-.74]);
  const faceFn=(x,y,z,n)=>{const f=V3.d(n||[0,0,0],front),along=V3.d(V3.s([x,y,z],hp),hd);if(donkey&&along>.48)return [.88,.85,.8];
   if(!uni&&!donkey&&f>.3){if((mk.face===2&&Math.abs(x)<.05)||(mk.face===1&&Math.abs(x)<.045&&along>.12&&along<.24)||(mk.face===3&&Math.abs(x)<.09))return white}
   return along>.5?mixc(base,sc3(base,.62),Math.min(1,(along-.5)*6)):base};
- nk.add(gLoft(curveRings(hp,hm,hc,[[-.08,.03,.03,0],[0,.1,.12,0],[.1,.135,.17,.01],[.22,.15,.215,-.035],[.34,.135,.2,-.05],[.5,.112,.145,-.025],[.66,.093,.112,-.005],[.82,.088,.1,0],[.92,.096,.1,-.005],[.98,.08,.085,-.01],[1,.03,.03,-.01]]),faceFn,24));
+ nk.add(gLoft(curveRings(hp,hm,hc,[[-.1,.04,.05,0],[-.06,.08,.1,0],[0,.105,.13,0],[.1,.135,.17,.01],[.22,.15,.215,-.035],[.34,.135,.2,-.05],[.5,.112,.145,-.025],[.66,.093,.112,-.005],[.82,.088,.1,0],[.92,.096,.1,-.005],[.98,.08,.085,-.01],[1,.03,.03,-.01]]),faceFn,24));
  const H=t=>V3.a(hp,V3.k(hd,t));
- nk.add(gEll(.115,.15,.13,faceFn,18),M4.T(...V3.a(H(.09),[0,-.035,.045])));
  // ronde kaken, wenkbrauwen, ogen met oogleden
- [-1,1].forEach(s=>{nk.add(gEll(.025,.085,.08,faceFn,16),M4.ch(M4.T(...V3.a(H(.25),[s*.085,-.06,.05])),M4.RX(-.75)));
+ [-1,1].forEach(s=>{
   const e=V3.a(H(.2),[s*.125,.045,-.01]);
   nk.add(gEll(.03,.03,.04,faceFn,10),M4.T(e[0]-s*.006,e[1]+.025,e[2]-.004));
   nk.add(gEll(.016,.019,.027,[.05,.035,.025],12),M4.ch(M4.T(e[0]-s*.004,e[1],e[2]),M4.RY(s*.35)));
@@ -278,18 +277,18 @@ function buildHorse(R,h){
  // benen
  const legs={};
  [['LF',-1,1],['RF',1,1],['LH',-1,0],['RH',1,0]].forEach(([k,sd,f])=>{
-  const sock=mk.legs===3||(mk.legs>=1&&k==='RF')||(mk.legs>=2&&k==='LH');const L1=f?.5:.55,L2=f?.7:.75;
+  const sock=mk.legs===3||(mk.legs>=1&&k==='RF')||(mk.legs>=2&&k==='LH');const L1=f?.5:.59,L2=f?.7:.75;
   const pts=mane[0]<.2&&base[0]>.3&&!uni&&!donkey,lc=(x,y)=>sock&&y<-L2*.5?white:pts&&y<-.08?mixc(base,mane,Math.min(1,(-.08-y)*8)):(C[3]==='dorsal'||C[3]==='roan'||C[3]==='dapple'?sc3(base,.6):base);
-  const up=f?gLoft(legRings([[.12,.16,.19,0],[0,.155,.18,0],[-.18,.12,.14,.01],[-.36,.085,.095,.01],[-L1-.02,.075,.08,0]]),cf,16):gLoft(legRings([[.15,.2,.28,.02],[0,.19,.27,.03],[-.22,.14,.18,.05],[-.42,.085,.11,.05],[-L1-.02,.075,.1,.04]]),cf,16);
+  const up=f?gLoft(legRings([[.12,.16,.19,0],[0,.155,.18,0],[-.18,.12,.14,.01],[-.36,.085,.095,.01],[-L1-.02,.075,.08,0]]),cf,20,false):gLoft(legRings([[.18,.21,.3,.0],[0,.2,.28,.03],[-.22,.15,.2,.06],[-.44,.09,.12,.06],[-L1-.02,.075,.1,.05]]),cf,20,false);
   const lo=new Geo();
-  lo.add(gLoft(legRings(f?[[.03,.07,.08,0],[-.05,.058,.065,0],[-.2,.048,.055,0],[-.44,.047,.052,.005],[-.5,.06,.065,.01],[-.55,.055,.058,0],[-.59,.05,.052,-.005]]:[[.03,.07,.1,.02],[-.06,.055,.075,.01],[-.25,.048,.058,0],[-.5,.047,.052,.005],[-.56,.06,.065,.01],[-.61,.055,.058,0],[-.64,.05,.052,-.005]]),lc,14));
+  lo.add(gLoft(legRings(f?[[.03,.07,.08,0],[-.05,.058,.065,0],[-.2,.048,.055,0],[-.44,.047,.052,.005],[-.5,.06,.065,.01],[-.55,.055,.058,-.012],[-.59,.05,.052,-.028]]:[[.03,.07,.1,.02],[-.06,.055,.075,.01],[-.25,.048,.058,0],[-.5,.047,.052,.005],[-.56,.06,.065,.01],[-.61,.055,.058,-.012],[-.64,.05,.052,-.026]]),lc,18));
   lo.add(f?gEll(.072,.075,.085,lc,12,0,-.02,-.008):gEll(.06,.08,.07,lc,12,0,0,.03));if(!f)lo.add(gEll(.035,.06,.05,lc,10,0,.04,.085));
   lo.add(gEll(.065,.055,.07,lc,12,0,f?-.5:-.56,.012));
   up.add(f?gEll(.15,.2,.17,cf,16,0,.08,0):gEll(.18,.26,.25,cf,16,0,.08,.03));
   if(f)up.add(gEll(.02,.035,.012,[.2,.17,.14],6,-sd*.075,-.32,.02));
   if(B.f)lo.add(gEll(.09,.13,.1,C[3]==='pinto'?white:sc3(mane,1.1),10,0,-L2+.14,.04));
-  lo.add(gLoft(legRings([[-L2+.11,.056,.058,-.01],[-L2+.03,.075,.085,-.02],[-L2,.08,.09,-.025]]),hoofC,14));
-  legs[k]={up:R.mesh(up),lo:R.mesh(lo),upG:up,loG:lo,x:sd*(f?.2:.19),y:f?1.2:1.3,z:f?-.6:.68,L1,f}});
+  lo.add(gLoft(legRings([[-L2+.115,.056,.058,-.03],[-L2+.08,.066,.07,-.038],[-L2+.03,.078,.085,-.05],[-L2,.082,.09,-.055]]),hoofC,16));lo.add(gEll(.07,.004,.075,sc3(hoofC,.6),10,0,-L2+.002,-.05));
+  legs[k]={up:R.mesh(up),lo:R.mesh(lo),upG:up,loG:lo,x:sd*(f?.2:.19),y:f?1.2:1.3,z:f?-.6:.58,L1,f,rest:f?0:.34}});
  return {body:R.mesh(body),bodyG:body,neck:R.mesh(nk),neckG:nk,nb,ears,mane:mod_mane||[],tail,legs,sc:B.sc*(h.age<1?.62:h.age<3?.85:1),w:horseWeight(h),donkey,alpaca:false,seed:(h.id||1)*1.37,dirt:h.dirt||0,wet:(h.sweat||0)/140};
 }
 function buildAlpaca(R,h){const C=COATS[h.coat]||COATS.alpaca,c=rgb(C[1]),g=new Geo(),fl=(x,y,z)=>sc3(c,.9+.2*noise3(x*12,y*12,z*12));
@@ -306,7 +305,7 @@ function horseMudPts(mod){if(mod.mudPts)return mod.mudPts;const B=mod.bodyG?geoP
 function horseMud(R,mod,dirt){const k=Math.round(dirt/12);if(mod.mudK===k)return mod.mudM;mod.mudK=k;if(!k){mod.mudM=null;return null}
  const P=horseMudPts(mod),a=k*12/100,M={body:R.mesh(mudGeo(P.B,a*.9,mod.seed)),legs:{}};for(const lk in P.L)M.legs[lk]={up:R.mesh(mudGeo(P.L[lk].up,a,mod.seed+lk.charCodeAt(0))),lo:R.mesh(mudGeo(P.L[lk].lo,Math.min(1,a*1.6),mod.seed+lk.charCodeAt(1)))};
  return mod.mudM=M}
-function legMats(mod,bodyM,g,ph,st={}){const o={};for(const k in mod.legs){const L=mod.legs[k];let [a1,a2]=legPose(g,ph,k,L.f);
+function legMats(mod,bodyM,g,ph,st={}){const o={};for(const k in mod.legs){const L=mod.legs[k];let [a1,a2]=legPose(g,ph,k,L.f);if(L.rest){a1-=L.rest;a2+=L.rest}
   if(st.jump){const j=st.jump;if(L.f){a1=j>0?1.15:.45;a2=j>0?-2.0:-.2}else{a1=j>0?-.75:.55;a2=j>0?.25:1.1}}
   if(st.kick&&!L.f&&k==='RH'){a1=-1.2;a2=.2}
   const hip=M4.ch(bodyM,M4.T(L.x,L.y,L.z),M4.RX(a1));o[k]={up:hip,lo:M4.ch(hip,M4.T(0,-L.L1,0),M4.RX(a2))}}return o}
