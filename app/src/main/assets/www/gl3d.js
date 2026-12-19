@@ -61,7 +61,7 @@ function Renderer3D(cv){
  const gl=cv.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)return null;
  const hp=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT),P=hp&&hp.precision>0?'precision highp float;':'precision mediump float;';
  const vs=`attribute vec3 p,n,c;uniform mat4 VP,Mo;varying vec3 vN,vC,vW;void main(){vec4 w=Mo*vec4(p,1.);vW=w.xyz;vN=mat3(Mo)*n;vC=c;gl_Position=VP*w;}`;
- const fs=P+`varying vec3 vN,vC,vW;uniform vec3 L,sky,gnd,fogC,eye,tint;uniform float fogN,fogF,unlit,alpha,mat,shadowOn,detail,sunI,smT;uniform mat4 LVP;uniform sampler2D SM;
+ const fs=P+`varying vec3 vN,vC,vW;uniform vec3 L,sky,gnd,fogC,eye,tint;uniform float fogN,fogF,unlit,alpha,mat,shadowOn,detail,sunI,smT,wet;uniform mat4 LVP;uniform sampler2D SM;
  float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm(vec3 p){return n3(p)*.5+n3(p*2.03)*.25+n3(p*4.01)*.125+n3(p*8.02)*.0625;}
@@ -79,9 +79,10 @@ function Renderer3D(cv){
    else if(g>.04){base*=.7+.42*fbm(q*vec3(2.2,1.,2.2))+.16*(n3(q*31.)-.5);}
    else if(base.r>base.b+.1&&base.g>base.b){base*=.82+.32*fbm(q*vec3(1.3,9.,1.3))+.08*(n3(q*40.)-.5);}
    else base*=.92+.14*n3(q*5.);}
+  base*=1.-.38*wet*(.7+.3*n3(q*12.));
   vec3 lin=pow(max(base,0.),vec3(2.2));vec3 Ld=normalize(L);float nl=max(dot(N,Ld),0.),sh=shad(vW,nl);
   vec3 hemi=mix(pow(gnd,vec3(2.2)),pow(sky,vec3(2.2)),N.y*.5+.5);vec3 V=normalize((eye-vW)*.01),H=normalize(Ld+V);
-  float hair=step(3.5,mat)*step(mat,4.5);float sp=pow(max(dot(N,H),0.),mix(18.,40.,hair))*mix(.04,.16,hair);
+  float hair=step(3.5,mat)*step(mat,4.5);float sp=pow(max(dot(N,H),0.),mix(18.,40.,hair)+wet*60.)*(mix(.04,.16,hair)+wet*.9);
   vec3 sun=vec3(1.,.92,.78)*sunI*1.05;
   vec3 c=lin*(hemi*.62+sun*nl*(.08+.92*sh))+sun*sp*nl*sh;c+=pow(1.-max(dot(N,V),0.),4.)*pow(sky,vec3(2.2))*.22;
   c=pow(aces(c*.92),vec3(1./2.2));
@@ -94,7 +95,7 @@ function Renderer3D(cv){
  const prog=(v,f)=>{const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,v));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));return pr};
  const pr=prog(vs,fs),dp=prog(dvs,dfs);
  const A={},U={};['p','n','c'].forEach(k=>A[k]=gl.getAttribLocation(pr,k));
- ['VP','Mo','L','sky','gnd','fogC','eye','tint','fogN','fogF','unlit','alpha','mat','shadowOn','detail','sunI','smT','LVP','SM'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+ ['VP','Mo','L','sky','gnd','fogC','eye','tint','fogN','fogF','unlit','alpha','mat','wet','shadowOn','detail','sunI','smT','LVP','SM'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
  const DA=gl.getAttribLocation(dp,'p'),DU={LVP:gl.getUniformLocation(dp,'LVP'),Mo:gl.getUniformLocation(dp,'Mo')};
  gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  // schaduwkaart
@@ -122,7 +123,7 @@ function Renderer3D(cv){
    gl.uniformMatrix4fv(U.VP,false,VP);gl.uniform3fv(U.L,V3.n(e.L));gl.uniform3fv(U.sky,e.sky);gl.uniform3fv(U.gnd,e.gnd);gl.uniform3fv(U.fogC,e.fog);gl.uniform3fv(U.eye,R.eye);gl.uniform1f(U.fogN,e.fogN);gl.uniform1f(U.fogF,e.fogF);
    gl.uniform1f(U.shadowOn,R.shadows?1:0);gl.uniform1f(U.detail,R.detail?1:0);gl.uniform1f(U.sunI,e.sunI??1);gl.uniform1f(U.smT,1.2/SMS);gl.uniformMatrix4fv(U.LVP,false,LVP);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(U.SM,0);
-   const one=d=>{const o=d.o,a=o.alpha??1;gl.uniformMatrix4fv(U.Mo,false,d.m);gl.uniform3fv(U.tint,o.tint||[1,1,1]);gl.uniform1f(U.unlit,o.unlit&&!d.me.sky?1:0);gl.uniform1f(U.alpha,a);gl.uniform1f(U.mat,d.me.sky?9:(o.mat||0));
+   const one=d=>{const o=d.o,a=o.alpha??1;gl.uniformMatrix4fv(U.Mo,false,d.m);gl.uniform3fv(U.tint,o.tint||[1,1,1]);gl.uniform1f(U.unlit,o.unlit&&!d.me.sky?1:0);gl.uniform1f(U.alpha,a);gl.uniform1f(U.mat,d.me.sky?9:(o.mat||0));gl.uniform1f(U.wet,o.wet||0);
     if(a<1){gl.enable(gl.BLEND);gl.depthMask(false)}bind(d.me,false);gl.drawArrays(gl.TRIANGLES,0,d.me.k);if(a<1){gl.disable(gl.BLEND);gl.depthMask(true)}};
    Q.filter(d=>(d.o.alpha??1)>=1).forEach(one);Q.filter(d=>(d.o.alpha??1)<1).forEach(one);Q=[]},
   project(v){const x=VP[0]*v[0]+VP[4]*v[1]+VP[8]*v[2]+VP[12],y=VP[1]*v[0]+VP[5]*v[1]+VP[9]*v[2]+VP[13],w=VP[3]*v[0]+VP[7]*v[1]+VP[11]*v[2]+VP[15];return [(x/w*.5+.5)*W,(1-(y/w*.5+.5))*Hh,w>0]},
@@ -181,6 +182,17 @@ const bez=(a,b,c,t)=>[0,1,2].map(i=>(1-t)*(1-t)*a[i]+2*(1-t)*t*b[i]+t*t*c[i]);
 const bezT=(a,b,c,t)=>V3.n([0,1,2].map(i=>2*(1-t)*(b[i]-a[i])+2*t*(c[i]-b[i])));
 function curveRings(a,b,cp,prof){const X=[1,0,0];return prof.map(([t,w,hh,off])=>{const c=bez(a,cp,b,t),tg=bezT(a,cp,b,t),v=V3.n(V3.x(X,tg));return {c:off?V3.a(c,V3.k(v,off)):c,u:X,v,a:w,b:hh}})}
 function legRings(prof){return prof.map(([y,w,d,dz])=>({c:[0,y,dz||0],u:[1,0,0],v:[0,0,1],a:w,b:d}))}
+// haarlokken: platte linten in een paar knikken, beide kanten zichtbaar
+function gStrand(g,p0,dir,side,len,w,c,curl=.15){const segs=4;let p=p0,d=V3.n(dir);const sd=V3.n(V3.x(d,side));
+ for(let i=0;i<segs;i++){const t=(i+1)/segs,nd=V3.n(V3.a(d,V3.k(side,curl*.25))),q=V3.a(p,V3.k(nd,len/segs)),w0=w*(1-i/segs*.8),w1=w*(1-(i+1)/segs*.8);
+  const a=V3.a(p,V3.k(sd,w0)),b=V3.a(p,V3.k(sd,-w0)),c2=V3.a(q,V3.k(sd,w1)),d2=V3.a(q,V3.k(sd,-w1)),n=V3.n(V3.x(sd,nd)),col0=sc3(c,.75+.25*(i/segs)),col1=sc3(c,.75+.25*t);
+  [[a,col0],[b,col0],[d2,col1],[a,col0],[d2,col1],[c2,col1]].forEach(([v,cc])=>g.v(v,n,cc));p=q;d=nd}}
+function orientM(p,n,s){const up=V3.n(n),r=Math.abs(up[1])>.9?[1,0,0]:[0,1,0],t1=V3.n(V3.x(r,up)),t2=V3.x(up,t1),m=M4.id();
+ m[0]=t1[0]*s;m[1]=t1[1]*s;m[2]=t1[2]*s;m[4]=up[0]*s;m[5]=up[1]*s;m[6]=up[2]*s;m[8]=t2[0]*s;m[9]=t2[1]*s;m[10]=t2[2]*s;m[12]=p[0];m[13]=p[1];m[14]=p[2];return m}
+function geoPts(g,step,keep){const o=[];for(let i=0;i<g.p.length/3;i+=step){const p=[g.p[i*3],g.p[i*3+1],g.p[i*3+2]],n=[g.n[i*3],g.n[i*3+1],g.n[i*3+2]];if(!keep||keep(p,n))o.push({p,n})}return o}
+const MUDC=[[.3,.2,.11],[.38,.27,.15],[.47,.37,.24]];
+function mudGeo(pts,amt,seed){const g=new Geo();pts.forEach((q,i)=>{const r=hash3(i,seed,.7);if(r>amt*q.w)return;const s=.025+hash3(i,seed,2.3)*.035,pp=V3.a(q.p,V3.k(q.n,.008)),c=Math.floor(hash3(i,seed,5)*3);
+  g.add(gEll(1,.18,1.3,MUDC[c],7),orientM(pp,q.n,s));g.add(gEll(1,.18,1,MUDC[(c+1)%3],6),orientM(V3.a(pp,[s*.9,-s*.6,s*.3]),q.n,s*.55))});return g}
 function gGrass(n,pick,c1=[.3,.52,.18],c2=[.55,.7,.28]){const g=new Geo();let k=0;
  for(let i=0;i<n*4&&k<n;i++){const x0=hash3(i,.3,7.1),z0=hash3(i,5.2,1.7),p=pick(x0,z0);if(!p)continue;k++;const [x,z,y=0]=p;
   const bl=3+Math.floor(hash3(i,2,2)*3);for(let b=0;b<bl;b++){const a=hash3(i,b,3)*6.28,h=.18+hash3(i,b,4)*.28,lean=.12,w=.035;
@@ -191,7 +203,7 @@ function buildHorse(R,h){
  const B=BREEDS[h.b],C=COATS[h.coat]||COATS.bruin,base=rgb(C[1]),uni=B.k==='eenhoorn',donkey=B.k==='ezel';
  let mane=rgb(C[2]);if(C[3]==='fjord')mane=[.96,.93,.85];
  const cf=coatFn(h),white=[.96,.95,.92],hoofC=uni?[.92,.72,.2]:[.13,.1,.08],dark=[.03,.025,.02],mk=h.mk||{face:0,legs:0};
- const body=new Geo(),Z=[0,0,1],Y=[0,1,0],X=[1,0,0];
+ const body=new Geo(),Z=[0,0,1],Y=[0,1,0],X=[1,0,0];let mod_mane=null;
  // romp: van achter (z+) naar voren (z-)
  const torso=[[1.22,1.64,1.54,.05],[1.14,1.76,1.26,.22],[.98,1.84,1.13,.32],[.72,1.86,1.08,.38],[.42,1.81,1.02,.4],[.1,1.78,.98,.41],[-.2,1.8,.98,.4],[-.45,1.86,1.0,.37],[-.65,1.9,1.05,.32],[-.82,1.82,1.1,.27],[-.96,1.66,1.16,.19],[-1.04,1.5,1.24,.07]];
  body.add(gLoft(torso.map(([z,t,b,w])=>({c:[0,(t+b)/2,z],u:X,v:Y,a:w,b:(t-b)/2})),cf,28));
@@ -216,16 +228,24 @@ function buildHorse(R,h){
  body.add(gEll(.06,.03,.05,dark,8,...V3.a(H(.7),V3.k(front,-.05))));
  // manen
  if(donkey){for(let i=0;i<12;i++){const t=i/11,p=bez(nb,ncp,np,t);body.add(gEll(.035,.06,.05,mane,8,p[0],p[1]+.18-t*.05,p[2]+.06))}}
- else{for(let i=0;i<24;i++){const t=i/23,p=bez(nb,ncp,np,t),tg=bezT(nb,ncp,np,t),v=V3.n(V3.x(X,tg)),q=V3.a(p,V3.k(v,.32-.16*t+.02));const len=.2+.06*Math.sin(i*1.7);
-  const m=M4.ch(M4.T(q[0]+.05,q[1],q[2]),M4.RZ(-.5-.15*Math.sin(i*2.3)),M4.RX(Math.atan2(tg[2],tg[1])));body.add(gEll(.035,len,.045,uni?[[1,.45,.7],[1,.75,.3],[1,.93,.35],[.45,.9,.6],[.4,.78,1],[.66,.5,1]][i%6]:sc3(mane,.9+.2*Math.sin(i)),8,0,-len*.6,0),m)}
-  body.add(gEll(.05,.14,.04,mane,8),M4.ch(M4.T(...V3.a(hp,[0,.02,-.1])),M4.RX(.5)))}
+ else{const RB=[[1,.45,.7],[1,.75,.3],[1,.93,.35],[.45,.9,.6],[.4,.78,1],[.66,.5,1]];
+  for(let gi=0;gi<8;gi++){const g=new Geo(),t=(gi+.5)/8,p=bez(nb,ncp,np,t),tg=bezT(nb,ncp,np,t),v=V3.n(V3.x(X,tg)),q=V3.a(p,V3.k(v,.3-.15*t+.03));
+   g.add(gEll(.035,.04,.11,uni?RB[gi%6]:sc3(mane,.85),8),M4.ch(M4.T(...V3.k(v,-.015)),M4.RX(Math.atan2(tg[1],-tg[2]))));
+   for(let j=0;j<14;j++){const u=(j/13-.5)/8,o=V3.a(V3.k(tg,u*1.05),V3.k(v,-.01)),hh=hash3(gi,j,1),len=(.22+.14*hh)*(B.f?1.5:1)*(B.k==='pony'?1.2:1),c=uni?RB[(gi+j)%6]:sc3(mane,.82+.3*hash3(gi,j,2));
+    gStrand(g,V3.a(o,[.01+hh*.02,0,0]),V3.a(V3.k(v,-.5),[.75,-.4,0]),tg,len,.03,c,.2+hh*.2)}
+   (mod_mane||(mod_mane=[])).push({m:R.mesh(g),q})}
+  {const g=new Geo(),q=V3.a(hp,[0,.06,-.06]);for(let j=0;j<10;j++){const hh=hash3(j,7,1);gStrand(g,[(hh-.5)*.08,0,0],[(hh-.5)*.3,.2,-1],[1,0,0],.16+hh*.08,.022,uni?RB[j%6]:mane,1.4)}(mod_mane||(mod_mane=[])).push({m:R.mesh(g),q,fore:1})}}
  if(uni)body.add(gCyl(.05,0,0,.55,(x,y)=>mixc([1,.95,.7],[.93,.72,.2],y/.55),12,false),M4.ch(M4.T(...V3.a(hp,[0,.05,-.12])),M4.RX(-.45)));
  if(!uni&&!donkey&&h.age>=1){const hc2=rgb(h.halter||'#d33b2c');body.add(gLoft(curveRings(V3.a(H(.5),[0,.02,0]),V3.a(H(.5),[0,.021,0]),V3.a(H(.5),[0,.0205,0]),[[0,.135,.14,0],[1,.135,.14,0]]),hc2,18,false));
   body.add(gLoft(curveRings(V3.a(H(.08),[0,0,0]),V3.a(H(.081),[0,0,0]),V3.a(H(.0805),[0,0,0]),[[0,.13,.16,0],[1,.13,.16,0]]),hc2,18,false))}
  // staart in stukjes (zwaait mee)
  let tail;if(donkey){tail=new Geo();tail.add(gCyl(.035,.025,0,-.6,base,8));tail.add(gEll(.07,.16,.07,mane,10,0,-.68,0));tail=R.mesh(tail)}
- else{const rr=[.07,.085,.1,.11,.105,.08,.03];tail=[0,1,2,3,4,5].map(i=>{const g=new Geo(),tc=uni?[[1,.45,.7],[1,.75,.3],[1,.93,.35],[.45,.9,.6],[.4,.78,1],[.66,.5,1]][i]:(x,y,z)=>sc3(mane,.85+.25*noise3(x*40,y*6,z*40));
-  g.add(gLoft([{c:[0,.02,0],u:X,v:Z,a:rr[i],b:rr[i]*.75},{c:[0,-.17,0],u:X,v:Z,a:rr[i+1],b:rr[i+1]*.75}],tc,12,false));g.add(gEll(rr[i+1],.03,rr[i+1]*.75,tc,10,0,-.17,0));return R.mesh(g)})}
+ else{const rr=[.06,.07,.08,.085,.08,.06,.02];tail=[0,1,2,3,4,5].map(i=>{const g=new Geo(),RB=[[1,.45,.7],[1,.75,.3],[1,.93,.35],[.45,.9,.6],[.4,.78,1],[.66,.5,1]];
+  const tc=uni?RB[i]:(x,y,z)=>sc3(mane,.85+.25*noise3(x*40,y*6,z*40));
+  g.add(gLoft([{c:[0,.02,0],u:X,v:Z,a:rr[i]*.7,b:rr[i]*.55},{c:[0,-.17,0],u:X,v:Z,a:rr[i+1]*.7,b:rr[i+1]*.55}],tc,10,false));
+  const n=i<1?6:14;for(let j=0;j<n;j++){const a=j/n*6.283+i,hh=hash3(i,j,3),r=rr[i]*(.6+.4*hh),c=uni?RB[(i+j)%6]:sc3(mane,.8+.35*hash3(i,j,4));
+   gStrand(g,[Math.cos(a)*r,0,Math.sin(a)*r*.75],[Math.cos(a)*(.12+.08*i/5),-1,Math.sin(a)*.1],[-Math.sin(a),0,Math.cos(a)],.24+.06*hh+(i===5?.12:0),.02,c,.1)}
+  return R.mesh(g)})}
  // benen
  const legs={};
  [['LF',-1,1],['RF',1,1],['LH',-1,0],['RH',1,0]].forEach(([k,sd,f])=>{
@@ -236,8 +256,8 @@ function buildHorse(R,h){
   lo.add(gLoft(legRings(f?[[.03,.07,.08,0],[-.05,.058,.065,0],[-.2,.048,.055,0],[-.44,.047,.052,.005],[-.5,.06,.065,.01],[-.55,.055,.058,0],[-.59,.05,.052,-.005]]:[[.03,.07,.1,.02],[-.06,.055,.075,.01],[-.25,.048,.058,0],[-.5,.047,.052,.005],[-.56,.06,.065,.01],[-.61,.055,.058,0],[-.64,.05,.052,-.005]]),lc,14));
   if(B.f)lo.add(gEll(.09,.13,.1,C[3]==='pinto'?white:sc3(mane,1.1),10,0,-L2+.14,.04));
   lo.add(gLoft(legRings([[-L2+.11,.056,.058,-.01],[-L2+.03,.075,.085,-.02],[-L2,.08,.09,-.025]]),hoofC,14));
-  legs[k]={up:R.mesh(up),lo:R.mesh(lo),x:sd*(f?.2:.19),y:f?1.2:1.3,z:f?-.6:.68,L1,f}});
- return {body:R.mesh(body),tail,legs,sc:B.sc*(h.age<1?.62:h.age<3?.85:1),w:horseWeight(h),donkey,alpaca:false};
+  legs[k]={up:R.mesh(up),lo:R.mesh(lo),upG:up,loG:lo,x:sd*(f?.2:.19),y:f?1.2:1.3,z:f?-.6:.68,L1,f}});
+ return {body:R.mesh(body),bodyG:body,mane:mod_mane||[],tail,legs,sc:B.sc*(h.age<1?.62:h.age<3?.85:1),w:horseWeight(h),donkey,alpaca:false,seed:(h.id||1)*1.37,dirt:h.dirt||0,wet:(h.sweat||0)/140};
 }
 function buildAlpaca(R,h){const C=COATS[h.coat]||COATS.alpaca,c=rgb(C[1]),g=new Geo(),fl=(x,y,z)=>sc3(c,.9+.2*noise3(x*12,y*12,z*12));
  g.add(gEll(.38,.36,.62,fl,14,0,1.0,0));g.add(gCyl(.16,.13,0,.85,fl,12),M4.ch(M4.T(0,1.2,-.5),M4.RX(-.15)));g.add(gEll(.15,.14,.22,fl,12,0,2.05,-.66));g.add(gEll(.1,.09,.1,sc3(c,1.15),10,0,2.0,-.86));
@@ -247,17 +267,29 @@ function buildAlpaca(R,h){const C=COATS[h.coat]||COATS.alpaca,c=rgb(C[1]),g=new 
 const GAITS={walk:{LF:.5,RF:0,LH:.75,RH:.25,a:.26,f:1.1},trot:{LF:0,RH:0,RF:.5,LH:.5,a:.36,f:1.6},canter:{LH:0,RH:.16,LF:.32,RF:.44,a:.46,f:1.9},gallop:{LH:0,RH:.1,LF:.38,RF:.48,a:.56,f:2.3}};
 function legPose(g,ph,k,front){const G=GAITS[g];if(!G)return [0,0];const a=2*Math.PI*(ph+G[k]),sw=Math.sin(a)*G.a,fl=Math.max(0,Math.cos(a));return front?[sw,-fl*G.a*1.9]:[sw*.85,fl*G.a*1.2]}
 // st: {gait, ph, jump(-1..1: >0 omhoog, <0 omlaag, 0 niet), pitch, tail, head}
-function drawHorse(R,mod,root,st){
- const ph=st.ph||0,g=st.gait||'halt',bob=g==='halt'?Math.sin(ph*2)*.008:Math.abs(Math.sin(ph*Math.PI*2))*(g==='walk'?.02:g==='trot'?.06:.08);
- const bodyM=M4.ch(root,M4.S(mod.sc),M4.T(0,bob,0),M4.RX(st.pitch||0)),HM={mat:4};
- R.draw(mod.body,bodyM,HM);
- for(const k in mod.legs){const L=mod.legs[k];let [a1,a2]=legPose(g,ph,k,L.f);
+function horseMudPts(mod){if(mod.mudPts)return mod.mudPts;const B=mod.bodyG?geoPts(mod.bodyG,7,(p,n)=>p[2]>-1.25&&n[1]<.6).map(q=>({...q,w:q.p[1]<1.12?1:q.p[1]<1.4?.45:.1})):[];
+ const L={};for(const k in mod.legs){const l=mod.legs[k];if(!l.upG)continue;L[k]={up:geoPts(l.upG,5).map(q=>({...q,w:.5})),lo:geoPts(l.loG,3,p=>p[1]>-.6).map(q=>({...q,w:1}))}}
+ return mod.mudPts={B,L}}
+function horseMud(R,mod,dirt){const k=Math.round(dirt/12);if(mod.mudK===k)return mod.mudM;mod.mudK=k;if(!k){mod.mudM=null;return null}
+ const P=horseMudPts(mod),a=k*12/100,M={body:R.mesh(mudGeo(P.B,a*.9,mod.seed)),legs:{}};for(const lk in P.L)M.legs[lk]={up:R.mesh(mudGeo(P.L[lk].up,a,mod.seed+lk.charCodeAt(0))),lo:R.mesh(mudGeo(P.L[lk].lo,Math.min(1,a*1.6),mod.seed+lk.charCodeAt(1)))};
+ return mod.mudM=M}
+function legMats(mod,bodyM,g,ph,st={}){const o={};for(const k in mod.legs){const L=mod.legs[k];let [a1,a2]=legPose(g,ph,k,L.f);
   if(st.jump){const j=st.jump;if(L.f){a1=j>0?1.15:.45;a2=j>0?-2.0:-.2}else{a1=j>0?-.75:.55;a2=j>0?.25:1.1}}
   if(st.kick&&!L.f&&k==='RH'){a1=-1.2;a2=.2}
-  const hip=M4.ch(bodyM,M4.T(L.x,L.y,L.z),M4.RX(a1));R.draw(L.up,hip,HM);R.draw(L.lo,M4.ch(hip,M4.T(0,-L.L1,0),M4.RX(a2)),HM)}
- const tw=(st.tail||0)+Math.sin(ph*Math.PI*2)*.12,lift=g==='gallop'?.7:g==='canter'?.45:g==='trot'?.15:0;
+  const hip=M4.ch(bodyM,M4.T(L.x,L.y,L.z),M4.RX(a1));o[k]={up:hip,lo:M4.ch(hip,M4.T(0,-L.L1,0),M4.RX(a2))}}return o}
+function drawHorse(R,mod,root,st){
+ const ph=st.ph||0,g=st.gait||'halt',bob=g==='halt'?Math.sin(ph*2)*.008:Math.abs(Math.sin(ph*Math.PI*2))*(g==='walk'?.02:g==='trot'?.06:.08);
+ const bodyM=M4.ch(root,M4.S(mod.sc),M4.T(0,bob,0),M4.RX(st.pitch||0)),HM={mat:4,wet:Math.min(1,st.wet??mod.wet??0)};st.dirt=st.dirt??mod.dirt;
+ R.draw(mod.body,bodyM,HM);
+ const LM=legMats(mod,bodyM,g,ph,st);for(const k in LM){R.draw(mod.legs[k].up,LM[k].up,HM);R.draw(mod.legs[k].lo,LM[k].lo,HM)}
+ const mud=st.dirt>4&&!mod.alpaca?horseMud(R,mod,st.dirt):null;
+ if(mud){const MM={mat:0,wet:HM.wet*.5};R.draw(mud.body,bodyM,MM);for(const k in LM)if(mud.legs[k]){R.draw(mud.legs[k].up,LM[k].up,MM);R.draw(mud.legs[k].lo,LM[k].lo,MM)}}
+ const speed=g==='gallop'?1:g==='canter'?.75:g==='trot'?.45:g==='walk'?.15:0,wind=st.wind||0,t=performance.now()/1000;
+ if(mod.mane)mod.mane.forEach((mn,i)=>{const sw=Math.sin(ph*Math.PI*2*(speed?1:.3)-i*.7+t*(speed?0:1.3))*(.08+speed*.25)+wind*.25*Math.sin(t*2.1+i)+(st.shake||0)*Math.sin(t*30+i);
+  const lift=mn.fore?-speed*.5:speed*.7+(HM.wet>.4?-.2:0);R.draw(mn.m,M4.ch(bodyM,M4.T(...mn.q),M4.RZ(mn.fore?sw*.5:sw-(HM.wet>.4?.25:0)),M4.RX(mn.fore?lift:lift*.6)),HM)});
+ const tw=(st.tail||0)+Math.sin(ph*Math.PI*2)*.12+wind*.2*Math.sin(t*1.7),lift=g==='gallop'?.7:g==='canter'?.45:g==='trot'?.15:0;
  if(Array.isArray(mod.tail)){let m=M4.ch(bodyM,M4.T(0,1.6,1.12),M4.RX(-.55-lift-(st.jump?.5:0)));
-  mod.tail.forEach((seg,i)=>{m=M4.ch(m,M4.RZ(tw*.45+Math.sin(ph*Math.PI*2-i*.8)*.08*(1+i*.4)),M4.RX(.1+i*.05-lift*.12));R.draw(seg,m,HM);m=M4.ch(m,M4.T(0,-.17,0))})}
+  mod.tail.forEach((seg,i)=>{m=M4.ch(m,M4.RZ(tw*.45+Math.sin(ph*Math.PI*2-i*.8+t*(speed?0:.9))*(.06+speed*.1)*(1+i*.4)),M4.RX(.1+i*.05-lift*.12));R.draw(seg,m,HM);m=M4.ch(m,M4.T(0,-.17,0))})}
  else R.draw(mod.tail,M4.ch(bodyM,mod.alpaca?M4.T(0,1.15,.62):M4.T(0,1.6,1.12),M4.RX(mod.alpaca?-.3:-.3-lift-(st.jump?.5:0)),M4.RZ(tw)),HM);
  return bodyM;
 }

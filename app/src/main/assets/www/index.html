@@ -124,6 +124,8 @@ select{flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--line)
 .mark{width:22px;height:22px;border:3px solid #ffe27a;border-radius:50%;display:none}
 .dose{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--card);color:var(--ink);border-radius:14px;padding:12px;width:min(92%,380px);display:grid;gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:Nunito,sans-serif}
 .dose span{font-size:14px;color:var(--mute)}.dose input{width:100%;min-height:36px}.dose output{flex:1;font-weight:700;font-size:20px}
+.wrot{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;pointer-events:auto}.wrot button{font-size:22px;padding:6px 14px}
+.wbars{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:3px;background:rgba(20,14,8,.6);color:#fff;padding:6px 8px;border-radius:10px;font-size:12px}.wbars span{display:flex;align-items:center;gap:6px;justify-content:space-between}.wbars i{display:block;width:70px;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--v),rgba(255,255,255,.2) var(--v))}
 .tool.on{background:var(--hay);border-color:var(--hay);color:#2a1d12}
 .gctl .tool{padding:4px 10px;font-size:14px}
 .cond{margin:4px 0;padding-left:18px;font-size:14px}
@@ -189,6 +191,7 @@ footer{border-top:2px solid var(--line);padding:16px 0 30px;color:var(--mute);fo
 <script src="econ.js"></script>
 <script src="extra.js"></script>
 <script src="walk3d.js"></script>
+<script src="wash3d.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

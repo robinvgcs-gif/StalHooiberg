@@ -41,7 +41,7 @@ function extraLessonF(){return (S.lessonDisc>0?.85:1)*(S.b.hal===0&&(S.wx==='reg
 function wxChip(){return `${season()} · ${WX[S.wx]}`}
 
 /* ---------- nacht en ochtend ---------- */
-function extraNight(lines){
+function extraNight(lines){dirtNight(lines);
  const wint=season()==='winter',hs=S.horses.filter(h=>!isPet(h)&&h.age>=1);
  // dekens en weer
  if(wint){const no=hs.slice(S.blankets);no.forEach(h=>{h.health-=S.wx==='sneeuw'?5:3;h.energy=cl(h.energy-10)});if(no.length)lines.push(`${no.length} paard(en) zonder winterdeken hebben het koud`)}
@@ -258,3 +258,11 @@ addEventListener('DOMContentLoaded',()=>{if(!window.Android)return;const b=docum
 
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('gfx');if(!b)return;const lab=()=>b.textContent='3D: '+(GFX==='laag'?'snel (oudere telefoon)':'mooi (schaduwen)');lab();
  b.onclick=()=>{GFX=GFX==='laag'?'hoog':'laag';try{localStorage.setItem('hooiberg-gfx',GFX)}catch(e){}lab();toast&&toast('3D-kwaliteit: '+(GFX==='laag'?'snel':'mooi'))}});
+
+/* ---------- modder en zweet ---------- */
+window.addEventListener('DOMContentLoaded',function(){const fr=finishRide;finishRide=function(h,t,k,r){if(h&&!(r&&r.quit)){const dr=k==='cross'?50+(r&&r.pen?Math.min(25,r.pen/2):0):t==='hack'?22:k==='spr'||k==='dres'?8:k==='men'?18:k==='draf'?14:10;
+  h.dirt=Math.min(100,(h.dirt||0)+dr);h.sweat=Math.min(100,(h.sweat||0)+(k==='cross'?100:t==='hack'?55:65))}return fr.apply(this,arguments)}});
+function dirtNight(lines){const muddy=S.wx==='regen'||S.wx==='storm'||S.wx==='sneeuw';let dried=0;
+ S.horses.forEach(h=>{if(isPet(h))return;if(h.out===S.day)h.dirt=Math.min(100,(h.dirt||0)+(muddy?40:18));
+  if((h.sweat||0)>40){h.groom=cl(h.groom-12);dried++}h.sweat=0;if((h.dirt||0)>60)h.groom=Math.min(h.groom,Math.round(100-h.dirt*.6))});
+ if(dried)lines.push(`${dried} paard(en) zijn bezweet de nacht in gegaan: het zweet is opgedroogd in de vacht (jeuk).`)}

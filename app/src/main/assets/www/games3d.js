@@ -82,6 +82,7 @@ function play3DJump(o,done){
   if(mode!=='spr')stam=Math.max(5,stam-dt*(mode==='cross'?(fast?.06:.035):.02));
   if(air){y+=vy*dt;vy-=G*dt;if(y<=0){y=0;vy=0;air=false}}
   splash=Math.max(0,splash-dt);stumble=Math.max(0,stumble-dt);
+  if(mode==='cross'){hm.dirt=Math.min(95,hm.dirt+dt*(splash>0?.12:stumble>0?.08:.006*(fast?1.6:1)));hm.wet=Math.min(.9,hm.wet+dt*(splash>0?.02:.0012))}else if(mode!=='spr'||fr>600)hm.wet=Math.min(.6,hm.wet+dt*.0006);
   const a1=cam+88,a2=cam+150;
   for(const ob of obs){if(ob.done)continue;
    if(ob.x<a2&&ob.x+ob.w>a1){if(ob.t==='water'){if(y<1)splash=8}else if(ob.t==='ditch'){if(y<1&&!ob.hit){ob.hit=true;faults+=20;stumble=45}}

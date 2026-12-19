@@ -37,7 +37,7 @@ const freeBoxes=()=>BOXES[S.b.stal]-boxUsers().length;
 const canRide=h=>h.age>=3&&!h.sick&&!h.lame&&kind(h)!=='alpaca'&&!h.boarder;
 const H=id=>S.horses.find(h=>h.id===id);
 const maxHealth=h=>[100,85,70,55][h.inbred||0]-(h.age>20?(h.age-20)*3:0);
-function happy(h){return cl(h.food*.25+h.clean*.18+h.groom*.12+h.hoof*.1+h.energy*.1+h.bond*.13+h.health*.12)}
+function happy(h){return cl(-(h.dirt||0)*.08-(h.sweat||0)*.04+h.food*.25+h.clean*.18+h.groom*.12+h.hoof*.1+h.energy*.1+h.bond*.13+h.health*.12)}
 function earn(a,c){a=Math.round(a);S.money+=a;S.today.in[c]=(S.today.in[c]||0)+a}
 function spend(a,c){a=Math.round(a);S.money-=a;S.today.out[c]=(S.today.out[c]||0)+a}
 function vet(b){return Math.round(b*(1-VETD[S.b.kliniek])*(S.prof==='verzorger'?.8:1))}
@@ -95,7 +95,7 @@ function renderStats(){
  $('nav').innerHTML=NAV.map(([k,n])=>`<button data-go="${k}" aria-current="${S.view===k}">${n}</button>`).join('');
 }
 function bar(l,v,col){return `<div class="bar"><span>${l}</span><span class="t"><i style="width:${Math.max(0,v)}%;background:${col||(v<30?'#d9452b':v<60?'#f0b93a':'#5f9a3a')}"></i></span><span>${Math.round(v)}</span></div>`}
-function tags(h){const t=[];if(h.age<1)t.push('Veulen');if(h.preg)t.push('Drachtig');if(h.sick)t.push('Ziek');if(h.lame)t.push('Kreupel');if(h.boarder)t.push('Pension');if(h.inbred)t.push('Inteelt');if(isPet(h))t.push('Niet te verkopen');return t}
+function tags(h){const t=[];if(h.age<1)t.push('Veulen');if(h.preg)t.push('Drachtig');if(h.sick)t.push('Ziek');if(h.lame)t.push('Kreupel');if((h.dirt||0)>40)t.push('Modderig');if((h.sweat||0)>40)t.push('Bezweet');if(h.boarder)t.push('Pension');if(h.inbred)t.push('Inteelt');if(isPet(h))t.push('Niet te verkopen');return t}
 function horseCard(h,cls){const t=tags(h);return `<button class="box ${cls||''}${h.id===S.sel?' sel':''}" data-sel="${h.id}" aria-label="${esc(h.name)}">${t.length?`<span class="tag">${t.join(' · ')}</span>`:''}${horseSVG(h)}<span class="nm">${esc(h.name)}</span><span class="sub">${BREEDS[h.b].n} · ${happy(h)}% blij</span></button>`}
 function stalView(){
  const L=S.b.stal,users=boxUsers(),cap=BOXES[L];
@@ -127,7 +127,7 @@ function panel(){
   ${A('hay','Hooi geven','30 min · +40 voer',S.stock.hay<1||h.food>=100)}
   ${A('oats','Haver geven','30 min · +25 voer, +15 energie',S.stock.oats<1||h.food>=100||pet)}
   ${A('carrot','Wortel geven','meteen · +8 band',S.stock.carrots<1)}
-  ${pet?'':A('muck','Box uitmesten','15 min',h.clean>=100)+A('groom','Poetsen','15 min',h.groom>=100)+A('hoof','Hoeven uitkrabben','15 min',h.hoof>=100)+A('wash','Afspoelen','15 min · +vacht, +band',false)}
+  ${pet?'':A('muck','Box uitmesten','15 min',h.clean>=100)+A('groom','Poetsen','15 min',h.groom>=100)+A('hoof','Hoeven uitkrabben','15 min',h.hoof>=100)+A('wash',has3D()?'🚿 Wassen (3D)':'Afspoelen',has3D()?'30 min · zelf doen':'30 min · +vacht, +band',false)}
   
   ${h.age>=1&&h.age<3&&!bd?A('lunge','Longeren','1 uur · jong paard leert',h.sick||h.lame):''}
   ${A('vet','Dierenarts','30 min · '+eur(vet(h.sick?(h.sick.t==='wormen'?40:120):100)),!(h.sick||h.lame))}${S.b.kliniek>=1&&has3D()&&treatKind(h)?A('zelf','Zelf behandelen','3D · 1 uur · goedkoper',false):''}
@@ -241,16 +241,16 @@ function act(a){
  if(a==='feedall'){let n=0;if(!useTime(.5))return;for(const x of S.horses){if(S.stock.hay<1)break;if(x.food<90){x.food=cl(x.food+40);S.stock.hay--;n++}}toast(n+' dieren kregen hooi'+(S.stock.hay<1?'. Het hooi is op!':''));return}
  if(a==='muckall'){if(!useTime(users.length*.25))return;users.forEach(x=>x.clean=100);toast('Alle boxen zijn uitgemest');return}
  if(a==='hoofall'){if(!useTime(users.length/6))return;users.forEach(x=>x.hoof=100);toast('Alle hoeven zijn schoon');return}
- if(a==='groomall'){if(!useTime(users.length*.25))return;users.forEach(x=>{x.groom=100;x.bond=cl(x.bond+2)});toast('Alle paarden glanzen');return}
+ if(a==='groomall'){if(!useTime(users.length*.25))return;users.forEach(x=>{x.groom=100;x.bond=cl(x.bond+2);x.dirt=Math.max(0,(x.dirt||0)-35);x.sweat=Math.max(0,(x.sweat||0)-30)});toast('Alle paarden glanzen');return}
  if(a==='breed')return breed();
  const h=H(S.sel);if(!h)return;
  if(a==='hay'){if(S.stock.hay<1||!useTime(.5))return;S.stock.hay--;care(h,()=>h.food=cl(h.food+40),h.name+' smikkelt van het hooi')}
  else if(a==='oats'){if(S.stock.oats<1||!useTime(.5))return;S.stock.oats--;care(h,()=>{h.food=cl(h.food+25);h.energy=cl(h.energy+15)},h.name+' is dol op haver')}
  else if(a==='carrot'){if(S.stock.carrots<1)return;S.stock.carrots--;h.bond=cl(h.bond+8);toast(h.name+' knabbelt blij op een wortel')}
  else if(a==='muck'){if(!useTime(.25))return;care(h,()=>h.clean=100,'De box van '+h.name+' is weer fris')}
- else if(a==='groom'){if(!useTime(.25))return;care(h,()=>h.groom=100,h.name+' glanst helemaal')}
+ else if(a==='groom'){if(!useTime(.25))return;care(h,()=>{h.groom=100;h.dirt=Math.max(0,(h.dirt||0)-35);h.sweat=Math.max(0,(h.sweat||0)-30)},h.name+' glanst helemaal')}
  else if(a==='hoof'){if(!useTime(.25))return;care(h,()=>h.hoof=100,'De hoeven van '+h.name+' zijn schoon')}
- else if(a==='wash'){if(!useTime(.25))return;care(h,()=>{h.groom=cl(h.groom+20);h.bond=cl(h.bond+2)},h.name+' geniet van de douche')}
+ else if(a==='wash'){if(!useTime(.5))return;if(has3D()&&typeof playWash==='function'){playWash(h,r=>{const t=washResult(h,r);showDlg('Wassen klaar',`<p>${esc(t)}</p>`);render()});return}care(h,()=>{h.groom=cl(h.groom+20);h.bond=cl(h.bond+2);h.dirt=0;h.sweat=0},h.name+' geniet van de douche')}
  else if(a==='graze'){if(S.b.wei<1||!useTime(1))return;h.energy=cl(h.energy+12);h.food=cl(h.food+10+S.b.wei*3);h.bond=cl(h.bond+5);toast(h.name+' rolt lekker door het gras')}
  else if(a==='lunge'){if(!useTime(1))return;const k=pick(DK);h.sk[k]=cl(h.sk[k]+1.5*BREEDS[h.b].t[DK.indexOf(k)]*(h.pot||1));h.bond=cl(h.bond+4);toast(h.name+' loopt mooie rondjes aan de longe')}
  else if(a==='vet'){if(!(h.sick||h.lame)||!useTime(.5))return;const c=vet(h.sick?(h.sick.t==='wormen'?40:120):100);payVet(c);h.treated=1;if(h.sick){if(h.sick.t==='wormen'){h.sick=null;h.wormed=21}else{h.sick.d=Math.min(h.sick.d,2);h.sick.dmg=Math.ceil(h.sick.dmg/2)}}if(h.lame)h.lame=Math.min(h.lame,2);toast('De dierenarts heeft '+h.name+' behandeld')}
@@ -484,7 +484,7 @@ function staffWork(){
  for(const r of Object.keys(S.staff)){F[r]=staffFactor(r);if(F[r]===-1)out.push(`${S.staff[r].name} heeft zich verslapen`)}
  const lim=r=>S.staff[r].cond.includes('max6')?users.slice(0,6):users;
  if(F.stalhulp>0){lim('stalhulp').forEach(h=>{if(S.stock.hay>0&&h.food<80){h.food=cl(h.food+40);S.stock.hay--}h.clean=100;h.hoof=cl(h.hoof+30)});S.horses.filter(isPet).forEach(h=>{if(S.stock.hay>0&&h.food<60){h.food=cl(h.food+40);S.stock.hay--}});out.push(S.staff.stalhulp.name+' heeft gevoerd en uitgemest'+(S.stock.hay<1?' (het hooi is op!)':''))}
- if(F.groom>0){lim('groom').forEach(h=>{h.groom=cl(h.groom+60*F.groom+20);h.bond=cl(h.bond+1)});out.push(S.staff.groom.name+' heeft gepoetst')}
+ if(F.groom>0){lim('groom').forEach(h=>{h.groom=cl(h.groom+60*F.groom+20);h.bond=cl(h.bond+1);h.dirt=Math.max(0,(h.dirt||0)-30*F.groom)});out.push(S.staff.groom.name+' heeft gepoetst')}
  if(F.trainer>0){lim('trainer').filter(canRide).filter(h=>!h.boarder).forEach(h=>{const ok=DK.filter(k=>S.b[DISC[k].fac]>=DISC[k].req);const k=ok.sort((a,b)=>BREEDS[h.b].t[DK.indexOf(b)]-BREEDS[h.b].t[DK.indexOf(a)])[0];h.sk[k]=cl(h.sk[k]+gain(h,k,.5*F.trainer));h.energy=cl(h.energy-15)});out.push(S.staff.trainer.name+' heeft de paarden getraind')}
  if(F.instructeur>0){let n=0,sum=0;for(const s of S.students){if(n>=3)break;const el=lessonHorses(s).filter(h=>h.energy>=30);if(!el.length)continue;const h=el[0];const p=Math.round(lessonPay(s)*(.6+S.staff.instructeur.q*.06));earn(p,'Lessen');sum+=p;h.energy=cl(h.energy-15);S.taught.push(s.id);n++;lessonXP(s)}if(n)out.push(`${S.staff.instructeur.name} gaf ${n} lessen (${eur(sum)})`)}
  return out.length?'Personeel: '+out.join(', ')+'.':'';
