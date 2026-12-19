@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Hooiberg" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">#7A1F17</item>
+    </style>
+    <color name="bg">#FBF4E4</color>
+    <color name="ic_bg">#A8332A</color>
+</resources>
