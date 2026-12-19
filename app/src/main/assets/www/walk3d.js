@@ -81,7 +81,7 @@ function openWalk(start){
  // speler en besturing
  let px=0,pz=24,yaw=0,pitch=-.05,mv=[0,0],keys={},look=null,joy=null,moved=0,ph=0;
  const tp=(x,z,y)=>{px=x;pz=z;yaw=y};
- g.tp=tp;g.sc=i=>showCard(animals.filter(a=>a.box)[i]);g.pp=()=>animals.filter(a=>a.box).map(a=>{const q=R.project([a.x,1.3,a.z]);return [a.h.name,q[0],q[1],q[2],a.x,a.z]});
+ g.tp=tp;g.an=()=>animals.map(a=>[a.h.name,!!a.wander,+a.x.toFixed(1),+a.z.toFixed(1),+a.yaw.toFixed(2),!!a.graze]);g.sc=i=>showCard(animals.filter(a=>a.box)[i]);g.pp=()=>animals.filter(a=>a.box).map(a=>{const q=R.project([a.x,1.3,a.z]);return [a.h.name,q[0],q[1],q[2],a.x,a.z]});
  $('wStal').onclick=()=>tp(0,sz+SL/2+2,0);$('wWei').onclick=()=>tp(-37,24,Math.PI);$('wErf').onclick=()=>tp(0,24,0);
  const jb=document.createElement('div');jb.className='joy';jb.innerHTML='<i></i>';hud.appendChild(jb);jb.style.pointerEvents='auto';
  const knob=jb.firstChild,jr=()=>jb.getBoundingClientRect();
@@ -113,12 +113,12 @@ function openWalk(start){
   const bob=(Math.abs(f)+Math.abs(s))>.1?Math.sin(ph*14)*.04:0;
   const eye=[px,1.65+bob,pz],at=[px-Math.sin(yaw)*Math.cos(pitch),1.65+bob+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch)];
   R.begin({eye,at,fov:1.05,far:260},env);R.draw(sky,M4.T(px,-30,pz),{unlit:1});R.draw(scene);
-  animals.forEach((a,i)=>{if(a.wander){a.yaw+=Math.sin(ph*.7+i)*.004*dt;a.x=Math.max(-46,Math.min(-28,a.x-Math.sin(a.yaw)*.008*dt));a.z=Math.max(30,Math.min(50,a.z-Math.cos(a.yaw)*.008*dt));if(a.x<=-46||a.x>=-28||a.z<=30||a.z>=50)a.yaw+=Math.PI*.5}
-   const d=Math.hypot(a.x-px,a.z-pz);if(d>70)return;a.ph+=dt*(a.wander?.006:.003);if(a.nuzzle)a.nuzzle-=dt;
-   if(a.ridden){const t=ph*1.6;a.x=10+Math.cos(t)*6.5;a.z=32+Math.sin(t)*4.5;a.yaw=Math.atan2(Math.sin(t)*6.5,-Math.cos(t)*4.5)+Math.PI;a.ph+=dt*.022}
+  animals.forEach((a,i)=>{if(a.wander){a.tm=(a.tm||0)-dt;if(a.tm<=0){a.graze=!a.graze&&Math.random()<.6;a.tm=(a.graze?240:180)+Math.random()*360;a.turn=(Math.random()-.5)*.006}a.hd=(a.hd||0)+((a.graze?.95:0)-(a.hd||0))*.03*dt;if(!a.graze){const cx=-37,cz=40,ox=a.x-cx,oz=a.z-cz;let tY=a.yaw+(a.turn||0)*dt;if(Math.abs(ox)>6.5||Math.abs(oz)>7.5){const want=Math.atan2(ox,oz);let r=((want-a.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;tY=a.yaw+Math.sign(r)*Math.min(Math.abs(r),.02*dt)}a.yaw=tY;const sp=.006*dt*.62*(a.mod.sc||1);a.ph+=dt*.006;a.x=Math.max(-46,Math.min(-28,a.x-Math.sin(a.yaw)*sp));a.z=Math.max(30,Math.min(50,a.z-Math.cos(a.yaw)*sp))}}
+   const d=Math.hypot(a.x-px,a.z-pz);if(d>70)return;if(!a.wander)a.ph+=dt*.003;else if(a.graze)a.ph+=dt*.002;if(a.nuzzle)a.nuzzle-=dt;
+   if(a.ridden){const t=ph*.42;a.x=10+Math.cos(t)*6.5;a.z=32+Math.sin(t)*4.5;a.yaw=Math.atan2(Math.sin(t)*6.5,-Math.cos(t)*4.5);a.ph+=dt*.022}
    if(isAlp(a)){if(d<5.5){a.near=(a.near||0)+dt/60;a.yaw+=((Math.atan2(-(px-a.x),-(pz-a.z))-a.yaw+9*Math.PI)%(2*Math.PI)-Math.PI)*.05*dt}else a.near=Math.max(0,(a.near||0)-dt/120);
     if(a.near>3.2&&clock3>(a.cool||0)&&!spit){a.cool=clock3+22;a.near=0;const m=M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw));spit={p:M4.xp(m,[0,2.05,-.95]),t:0}}}
-   R.blob(a.x,a.z,.7*(a.mod.sc||1),1.4*(a.mod.sc||1),.25,.07);const bm=drawHorse(R,a.mod,M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw)),{headDown:pet&&pet.a===a?.18:0,look:(()=>{if(d>7||a.ridden)return 0;let r=Math.atan2(-(px-a.x),-(pz-a.z))-a.yaw;r=((r+Math.PI*3)%(Math.PI*2))-Math.PI;return Math.abs(r)<1.6?r*.6:0})(),ears:d<4||(pet&&pet.a===a)?1:0,gait:a.wander||a.ridden?(a.ridden?'trot':'walk'):'halt',ph:a.ph,tail:Math.sin(ph*2+i)*.4+(a.nuzzle>0?Math.sin(ph*30)*.5:0),pitch:a.nuzzle>0?.07+Math.sin(ph*8)*.02:0});if(a.ridden)R.draw(a.rid,bm);
+   R.blob(a.x,a.z,.7*(a.mod.sc||1),1.4*(a.mod.sc||1),.25,.07);const bm=drawHorse(R,a.mod,M4.ch(M4.T(a.x,0,a.z),M4.RY(a.yaw)),{headDown:pet&&pet.a===a?.18:(a.hd||0),look:(()=>{if(d>7||a.ridden)return 0;let r=Math.atan2(-(px-a.x),-(pz-a.z))-a.yaw;r=((r+Math.PI*3)%(Math.PI*2))-Math.PI;return Math.abs(r)<1.6?r*.6:0})(),ears:d<4||(pet&&pet.a===a)?1:0,gait:a.ridden?'trot':a.wander&&!a.graze?'walk':'halt',ph:a.ph,tail:Math.sin(ph*2+i)*.4+(a.nuzzle>0?Math.sin(ph*30)*.5:0),pitch:a.nuzzle>0?.07+Math.sin(ph*8)*.02:0});if(a.ridden)R.draw(a.rid,bm);
    const lb=hud.querySelector('#A'+i);place(lb,R.project([a.x,2.7*(a.mod.sc||1),a.z]),d<10)});
   props.forEach(q=>R.draw(q.mesh,q.m));
   clock3+=dt/60;

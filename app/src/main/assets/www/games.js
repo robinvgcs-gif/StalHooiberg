@@ -12,7 +12,7 @@ function gameShell(title,controls,help){
 }
 function endGame(res){if(!GM)return;const g=GM;GM=null;g.run=false;(g.off||[]).forEach(f=>f());g.done(res)}
 function bindKeys(g,map){const f=e=>{const k=map[e.code];if(k){e.preventDefault();k(e.type==='keydown')}};addEventListener('keydown',f);addEventListener('keyup',f);g.off.push(()=>{removeEventListener('keydown',f);removeEventListener('keyup',f)})}
-function loopStart(g,step){g.last=performance.now();const tick=now=>{if(!g.run||GM!==g)return;const dt=Math.min(2.5,(now-g.last)/16.67);g.last=now;step(dt);if(g.R&&g.R.flush)g.R.flush();if(g.run&&GM===g)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function loopStart(g,step){g.last=performance.now();const tick=now=>{if(!g.run||GM!==g)return;const dt=Math.max(0,Math.min(2.5,(now-g.last)/16.67));g.last=now;step(dt);if(g.R&&g.R.flush)g.R.flush();if(g.run&&GM===g)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function quitBtn(g){$('gQuit').onclick=()=>endGame({quit:true})}
 function sky(ctx,W,H,a,b){const s=ctx.createLinearGradient(0,0,0,H);s.addColorStop(0,a);s.addColorStop(1,b);ctx.fillStyle=s;ctx.fillRect(0,0,W,H)}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
