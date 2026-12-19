@@ -248,3 +248,10 @@ window.androidBack=function(){
  const ok=$('dlgOk')||$('aStop');if(ok){ok.click();return true}
  return true;
 };
+
+/* ---------- app-updates (alleen in de Android-app) ---------- */
+window.onUpdateStatus=m=>{if(String(m).startsWith('UPDATE:')){const b=document.getElementById('appUpd');if(b){b.hidden=false;b.className='btn';b.textContent=`Nieuwe versie ${m.slice(7)} installeren`}toast('Er is een nieuwe versie van de app!');return}toast(m)};
+addEventListener('DOMContentLoaded',()=>{if(!window.Android)return;const b=document.getElementById('appUpd'),v=document.getElementById('appVer');
+ if(b){b.hidden=false;b.addEventListener('click',e=>{e.stopPropagation();window.Android.checkUpdate(true)})}
+ try{if(v)v.textContent=`App-versie ${window.Android.version()}`}catch(e){}
+ setTimeout(()=>{try{window.Android.checkUpdate(false)}catch(e){}},4000)});

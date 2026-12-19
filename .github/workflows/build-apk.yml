@@ -26,7 +26,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk StalDeHooiberg.apk
-          gh release delete laatste --yes --cleanup-tag || true
-          gh release create laatste StalDeHooiberg.apk --title "Stal de Hooiberg (nieuwste versie)" --notes "Tik op StalDeHooiberg.apk om de app te downloaden en te installeren." --latest
+          for t in $(gh release list --limit 50 --json tagName -q '.[].tagName'); do gh release delete "$t" --yes --cleanup-tag || true; done
+          gh release create "v${{ github.run_number }}" StalDeHooiberg.apk --title "Stal de Hooiberg versie ${{ github.run_number }}" --notes "Tik op StalDeHooiberg.apk om de app te downloaden en te installeren. In de app kun je ook op Update zoeken tikken." --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
