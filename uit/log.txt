@@ -32,3 +32,11 @@ Status: ok TotalTime: 2827 nieuw-1-normaal: spel in beeld (kleur (168, 51, 42) o
 Status: ok TotalTime: 2755 nieuw-2-geen-antwoord-6s: spel in beeld (kleur (168, 51, 42) op 24%)
 nieuw-2-geen-antwoord-31s: spel in beeld (kleur (168, 51, 42) op 24%)
 nieuw-2-geen-antwoord-91s: spel in beeld (kleur (168, 51, 42) op 24%)
+Status: ok TotalTime: 1743 Status: ok TotalTime: 2019 nieuw-3-terug-na-achtergrond: spel in beeld (kleur (168, 51, 42) op 24%)
+Status: ok TotalTime: 1962 nieuw-4-terug-na-te-vroeg-weg: spel in beeld (kleur (168, 51, 42) op 24%)
+Status: ok TotalTime: 1884 u0_i9013      8218   976  241897672 164348 do_epoll_wait       0 S com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+nieuw-5-tekenproces-gestopt: spel in beeld (kleur (168, 51, 42) op 24%)
+8190
+Status: ok TotalTime: 1529 nieuw-6-lettergrootte: spel in beeld (kleur (168, 51, 42) op 24%)
+Wed Dec 23 17:28:41 UTC 2026
+--- logcat nieuw
