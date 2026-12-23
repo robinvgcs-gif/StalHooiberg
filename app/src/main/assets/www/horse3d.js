@@ -57,10 +57,10 @@ class SGeo{constructor(){this.p=[];this.n=[];this.o=[];this.a=[];this.bi=[];this
  add(g,m,part,W,ao){for(let i=0;i<g.p.length;i+=3){const p=[g.p[i],g.p[i+1],g.p[i+2]],n=[g.n[i],g.n[i+1],g.n[i+2]],q=m?M4.xp(m,p):p;this.i.push(this.v(q,m?V3.n(M4.xd(m,n)):n,part,typeof W==='function'?W(q):W,[0,0,0,0],ao))}}}
 const RB6=[[1,.42,.68],[1,.68,.30],[1,.90,.38],[.42,.88,.60],[.38,.72,1],[.68,.48,1]];
 function horseGL(R){if(R.HG)return R.HG;const gl=R.gl;gl.getExtension('OES_standard_derivatives');
- const vsH=`uniform vec4 B[${NB*3}];uniform mat4 VP;uniform float hair,tm,breath;uniform vec3 sway;attribute vec3 p,n,o;attribute vec4 a,bi,bw,d;`+
+ const vsH=`uniform vec4 B[${NB*3}];uniform mat4 VP;uniform float hair,tm,breath,tang;uniform vec3 sway;attribute vec3 p,n,o;attribute vec4 a,bi,bw,d;`+
  `vec3 bone(float i,vec4 v){int k=int(i+.5)*3;return vec3(dot(B[k],v),dot(B[k+1],v),dot(B[k+2],v));}vec3 sk(vec4 v){vec3 r=bone(bi.x,v)*bw.x;if(bw.y>0.)r+=bone(bi.y,v)*bw.y;if(bw.z>0.)r+=bone(bi.z,v)*bw.z;if(bw.w>0.)r+=bone(bi.w,v)*bw.w;return r;}
- vec3 place(){vec3 q=p;if(hair<.5){float b=smoothstep(.55,0.,abs(o.z+.05))*smoothstep(.95,1.2,o.y);q.x+=sign(p.x)*breath*b*smoothstep(.05,.2,abs(p.x));q+=n*d.y*.022;}
-  vec3 w=sk(vec4(q,1.));if(hair>.5){float f=d.w*d.w;w+=sway*f+vec3(sin(tm*1.9+d.z*9.),0.,cos(tm*1.6+d.z*7.))*.022*f+vec3(sin(tm*7.+d.z*40.),sin(tm*6.+d.z*31.),cos(tm*6.3+d.z*23.))*length(sway)*.10*f;}return w;}`;
+ vec3 place(){vec3 q=p;if(hair<.5){float b=smoothstep(.55,0.,abs(o.z+.05))*smoothstep(.95,1.2,o.y);q.x+=sign(p.x)*breath*b*smoothstep(.05,.2,abs(p.x));q+=n*max(d.y,0.)*.022;}
+  vec3 w=sk(vec4(q,1.));if(hair>.5){float f=d.w*d.w;w+=sway*f+vec3(sin(tm*1.9+d.z*9.),0.,cos(tm*1.6+d.z*7.))*.022*f+vec3(sin(tm*7.+d.z*40.),sin(tm*6.+d.z*31.),cos(tm*6.3+d.z*23.))*length(sway)*.10*f;w+=(vec3(sin(d.z*97.+d.y*13.),sin(d.z*71.+d.y*17.),cos(d.z*53.+d.y*11.))*.055+vec3(0.,.02,0.))*tang*d.w;}return w;}`;
  const vs=vsH+`varying vec3 vN,vW,vO,vT;varying vec4 vA,vD;void main(){vec3 w=place();vW=w;vO=o;vA=a;vD=d;vN=sk(vec4(n,0.));vec3 f=normalize(mix(vec3(0.,-.38,.92),vec3(0.,-1.,.05),smoothstep(1.15,.85,o.y)));vT=sk(vec4(f,0.));gl_Position=VP*vec4(w,1.);}`;
  const HDR=(gl.getExtension('OES_standard_derivatives')?'#extension GL_OES_standard_derivatives:enable\n#define DER\n':'')+R.P;
  const fs=HDR+R.COM+`varying vec3 vN,vW,vO,vT;varying vec4 vA,vD;uniform vec3 cB,cM,cH,cS,HPp,HDd,HFd;uniform float hair,pat,seed,face,dirt,wet,sweat,rb,pts,head0,skinK;uniform vec4 sock;
@@ -114,6 +114,8 @@ function horseGL(R){if(R.HG)return R.HG;const gl=R.gl;gl.getExtension('OES_stand
    float st=n3(vec3(o.x*30.,o.y*3.,o.z*30.));base*=1.-.50*wt*(.75+.35*st);gloss+=wt*.5*(.5+st);rough=mix(rough,70.,wt);
    float la=smoothstep(.62,.75,fbm(o*vec3(9.,7.,9.)+3.)+swz*.42-.12)*swz;base=mix(base,vec3(.86,.84,.78),la*.55);
    float wgt=mix(.10,1.,smoothstep(1.45,.55,o.y))*(hd?.35:1.);float am=max(vD.x,dirt*wgt);if(am>.01){float k=fbm(o*vec3(8.,8.,8.)+seed)*.75+n3(o*34.)*.28;mudm=smoothstep(.02,.10,am*.92-k*.86+.03);float spk=smoothstep(.80,.84,n3(o*46.+seed))*smoothstep(.05,.3,am);mudm=max(mudm,spk);vec3 mc=mix(vec3(.25,.165,.095),vec3(.46,.355,.235),n3(o*7.+2.)*.7+n3(o*60.)*.3);mc*=1.-.35*wt;base=mix(base,mc,mudm);sheen*=1.-mudm;gloss=mix(gloss,.05+.4*wt,mudm);float b0=n3(o*42.);N=normalize(N+(b0-vec3(n3(o*42.+vec3(.6,0.,0.)),n3(o*42.+vec3(0.,.6,0.)),n3(o*42.+vec3(0.,0.,.6))))*.8*mudm);}
+   if(vD.y<-.01){float du=clamp(-vD.y*1.15-.12+(fbm(o*vec3(7.,5.,7.)+seed)-.45)*.7,0.,1.);base=mix(base,mix(base,vec3(.66,.60,.51),.62),du);gloss*=1.-du*.85;sheen*=1.-du*.6;}
+   if(vD.z<-.01){gloss+=-vD.z*.22;rough=mix(rough,46.,-vD.z);base*=1.+.05*-vD.z;}
    if(vD.y>.02){vec3 w=worley(o*70.);float fo=smoothstep(.05,.30,vD.y-w.x*.22+.1);base=mix(base,vec3(.97,.98,1.)*(.86+.2*(1.-w.x)),fo);N=normalize(N+(n3(o*80.)-.5)*.5*fo);gloss=mix(gloss,.4,fo);sheen*=1.-fo;ao=mix(ao,1.,fo*.5);}
   }
   vec3 lin=lin3(base);float nlr=dot(N,Ld),wrap=hair>.5?.35:.12*sheen,nl=max((nlr+wrap)/(1.+wrap),0.),sh=shad(vW+normalize(vN)*.015,max(dot(normalize(vN),Ld),0.));
@@ -139,7 +141,7 @@ function horseGL(R){if(R.HG)return R.HG;const gl=R.gl;gl.getExtension('OES_stand
   for(const d of list){if(depth?d.dist>32:d.hide)continue;const m=d.mod;gl.uniform4fv(U.B,d.bones);u3('sway',d.sway);u1('breath',d.breath);
    if(!depth){const c=m.look;u3('cB',c.B);u3('cM',c.M);u3('cH',c.H);u3('cS',c.S);u3('HPp',m.rig.HP);u3('HDd',m.rig.HD);u3('HFd',m.rig.HF);u1('head0',m.rig.HP[2]+.1);u1('pat',c.pat);u1('seed',c.seed);u1('face',c.face);u1('rb',c.rb);u1('pts',c.pts);u1('skinK',c.pink);gl.uniform4fv(U.sock,c.sock);u1('dirt',d.dirt);u1('wet',d.wet);u1('sweat',d.sweat)}
    const lo=depth?true:d.far;u1('hair',0);let b=lo&&m.lo?m.lo:m.hi;if(!depth&&m.paint)b={...m.hi,d:m.paint};setA(A,b);go(b);if(!lo||!m.lo||d.dist<16){setA(A,m.ex);go(m.ex)}
-   if(m.hair&&(!depth||d.dist<30)){u1('hair',1);setA(A,m.hair);go(m.hair,lo&&!depth&&d.dist>14?Math.floor(m.hair.k*.55/36)*36:0)}}
+   if(m.hair&&(!depth||d.dist<30)){u1('hair',1);u1('tang',d.tang||0);if(d.hd!==undefined)u1('dirt',d.hd);setA(A,m.hair);go(m.hair,lo&&!depth&&d.dist>14?Math.floor(m.hair.k*.55/36)*36:0)}}
   for(let i=0;i<8;i++)gl.disableVertexAttribArray(i)};
  return HG}
 /* ---------- paard bouwen ---------- */
@@ -267,7 +269,7 @@ function drawHorse(R,mod,root,st){
  // haren waaien tegen de looprichting in
  const spd=G?(an.D||0)*(g==='gallop'?.09:g==='canter'?.07:g==='trot'?.045:.015):0,bk=M4.xd(root,[0,0,1]),w=st.wind||0,s0=Math.min(.34,spd)*(.8+.35*Math.sin(ph*6.2832+1)),sway=[bk[0]*s0+w*.12*Math.sin(t*1.9),s0*.22+Math.max(0,bob)*mv*1.2,bk[2]*s0+w*.12*Math.cos(t*1.5)].map(x=>x*mod.sc);
  const e=R.eye,dist=Math.hypot(root[12]-e[0],root[13]+1-e[1],root[14]-e[2]);
- an.g=g;mod.bodyM=bodyM;const pc=R.project([root[12],root[13]+1.1,root[14]]),sz=R.size(),mg=sz[1]*2.4/Math.max(1,dist),hide=dist>4&&(!pc[2]||pc[0]<-mg||pc[0]>sz[0]+mg);R.skin({mod,bones:bf,sway,breath:.006*Math.sin(t*(mv>.5?4.5:1.5)+sd),dirt:Math.min(1,(st.dirt??mod.dirt)/100),wet:Math.min(1,st.wet??mod.wet??0),sweat:st.sweat??mod.sweat??0,dist,hide,far:dist>(GFX==='laag'?4:8)});
+ an.g=g;mod.bodyM=bodyM;const pc=R.project([root[12],root[13]+1.1,root[14]]),sz=R.size(),mg=sz[1]*2.4/Math.max(1,dist),hide=dist>4&&(!pc[2]||pc[0]<-mg||pc[0]>sz[0]+mg);R.skin({mod,bones:bf,sway,breath:.006*Math.sin(t*(mv>.5?4.5:1.5)+sd),dirt:Math.min(1,(st.dirt??mod.dirt)/100),wet:Math.min(1,st.wet??mod.wet??0),sweat:st.sweat??mod.sweat??0,hd:st.hairDirt,tang:st.tangle||0,dist,hide,far:dist>(GFX==='laag'?4:8)});
  R.lastMod=mod;return M4.ch(bodyM,M4.T(0,mod.seatDy,0),M4.S(mod.gx,1,1))}
 /* punten op de huid (voor wassen): wereldplek bij stilstaand paard */
 function horsePts(mod,step,m0){const D=skinData(mod.rk,'hi'),W=mod.hi.wp,out=[];const M=m0||M4.S(mod.sc);for(let i=0;i<D.P.length;i++){if(hash3(i,1.3,2.7)>1/step)continue;const o=D.P[i],p=M4.xp(M,[W[i*3],W[i*3+1],W[i*3+2]]),n=V3.n(M4.xd(M,D.N[i])),hp=V3.s(o,mod.rig.HP),s=V3.d(hp,mod.rig.HD);
@@ -276,4 +278,4 @@ function horsePts(mod,step,m0){const D=skinData(mod.rk,'hi'),W=mod.hi.wp,out=[];
 function horsePaint(R,mod,pts){const D=skinData(mod.rk,'hi'),n=D.P.length,near=new Uint16Array(n*3),wt=new Float32Array(n*3),cell={},cs=.09,key=(a,b,c)=>a+','+b+','+c;pts.forEach((q,i)=>{const k=key(...q.o.map(v=>Math.floor(v/cs)));(cell[k]||(cell[k]=[])).push(i)});
  for(let v=0;v<n;v++){const p=D.P[v],c=p.map(x=>Math.floor(x/cs));let b=[[1e9,0],[1e9,0],[1e9,0]];for(let r=1;r<4;r++){for(let x=-r;x<=r;x++)for(let y=-r;y<=r;y++)for(let z=-r;z<=r;z++){if(r>1&&Math.max(Math.abs(x),Math.abs(y),Math.abs(z))<r)continue;const L=cell[key(c[0]+x,c[1]+y,c[2]+z)];if(L)for(const i of L){const o=pts[i].o,d=(o[0]-p[0])**2+(o[1]-p[1])**2+(o[2]-p[2])**2;if(d<b[2][0]){b[2]=[d,i];b.sort((a,b)=>a[0]-b[0])}}}if(b[2][0]<1e8)break}
   const w=b.map(q=>1/(q[0]+1e-5)),S=w[0]+w[1]+w[2];for(let k=0;k<3;k++){near[v*3+k]=b[k][1];wt[v*3+k]=w[k]/S}}
- const buf=new Float32Array(n*4),gl=R.gl,b=gl.createBuffer();mod.paint=b;return ()=>{for(let v=0;v<n;v++){let m=0,f=0,w=0,s=0;for(let k=0;k<3;k++){const q=pts[near[v*3+k]],t=wt[v*3+k];m+=q.mud*t;f+=q.foam*t;w+=(q.vw??q.wet)*t;s+=q.sweat*t}buf[v*4]=m;buf[v*4+1]=f;buf[v*4+2]=w;buf[v*4+3]=s}gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,buf,gl.DYNAMIC_DRAW)}}
+ const buf=new Float32Array(n*4),gl=R.gl,b=gl.createBuffer();mod.paint=b;return ()=>{for(let v=0;v<n;v++){let m=0,f=0,w=0,s=0;for(let k=0;k<3;k++){const q=pts[near[v*3+k]],t=wt[v*3+k];m+=q.mud*t;f+=(q.vf??q.foam)*t;w+=(q.vw??q.wet)*t;s+=q.sweat*t}buf[v*4]=m;buf[v*4+1]=f;buf[v*4+2]=w;buf[v*4+3]=s}gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,buf,gl.DYNAMIC_DRAW)}}

@@ -127,7 +127,7 @@ function panel(){
   ${A('hay','Hooi geven','30 min · +40 voer',S.stock.hay<1||h.food>=100)}
   ${A('oats','Haver geven','30 min · +25 voer, +15 energie',S.stock.oats<1||h.food>=100||pet)}
   ${A('carrot','Wortel geven','meteen · +8 band',S.stock.carrots<1)}
-  ${pet?'':A('muck','Box uitmesten','15 min',h.clean>=100)+A('groom','Poetsen','15 min',h.groom>=100)+A('hoof','Hoeven uitkrabben','15 min',h.hoof>=100)+A('wash',has3D()?'🚿 Wassen (3D)':'Afspoelen',has3D()?'30 min · zelf doen':'30 min · +vacht, +band',false)}
+  ${pet?'':A('muck','Box uitmesten','15 min',h.clean>=100)+(has3D()?A('groom3','🖌️ Poetsen (3D)','15 min · zelf doen, meer band',false):'')+A('groom',has3D()?'Snel poetsen':'Poetsen','15 min',h.groom>=100)+A('hoof','Hoeven uitkrabben','15 min',h.hoof>=100)+A('wash',has3D()?'🚿 Wassen (3D)':'Afspoelen',has3D()?'30 min · zelf doen':'30 min · +vacht, +band',false)}
   
   ${h.age>=1&&h.age<3&&!bd?A('lunge','Longeren','1 uur · jong paard leert',h.sick||h.lame):''}
   ${A('vet','Dierenarts','30 min · '+eur(vet(h.sick?(h.sick.t==='wormen'?40:120):100)),!(h.sick||h.lame))}${S.b.kliniek>=1&&has3D()&&treatKind(h)?A('zelf','Zelf behandelen','3D · 1 uur · goedkoper',false):''}
@@ -250,6 +250,7 @@ function act(a){
  else if(a==='muck'){if(!useTime(.25))return;care(h,()=>h.clean=100,'De box van '+h.name+' is weer fris')}
  else if(a==='groom'){if(!useTime(.25))return;care(h,()=>{h.groom=100;h.dirt=Math.max(0,(h.dirt||0)-35);h.sweat=Math.max(0,(h.sweat||0)-30)},h.name+' glanst helemaal')}
  else if(a==='hoof'){if(!useTime(.25))return;care(h,()=>h.hoof=100,'De hoeven van '+h.name+' zijn schoon')}
+ else if(a==='groom3'){if(!useTime(.25))return;playGroom(h,r=>{const t=groomResult(h,r);showDlg('Poetsen klaar',`<p>${esc(t)}</p>`);render()})}
  else if(a==='wash'){if(!useTime(.5))return;if(has3D()&&typeof playWash==='function'){playWash(h,r=>{const t=washResult(h,r);showDlg('Wassen klaar',`<p>${esc(t)}</p>`);render()});return}care(h,()=>{h.groom=cl(h.groom+20);h.bond=cl(h.bond+2);h.dirt=0;h.sweat=0},h.name+' geniet van de douche')}
  else if(a==='graze'){if(S.b.wei<1||!useTime(1))return;h.energy=cl(h.energy+12);h.food=cl(h.food+10+S.b.wei*3);h.bond=cl(h.bond+5);toast(h.name+' rolt lekker door het gras')}
  else if(a==='lunge'){if(!useTime(1))return;const k=pick(DK);h.sk[k]=cl(h.sk[k]+1.5*BREEDS[h.b].t[DK.indexOf(k)]*(h.pot||1));h.bond=cl(h.bond+4);toast(h.name+' loopt mooie rondjes aan de longe')}
