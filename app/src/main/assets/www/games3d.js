@@ -4,8 +4,8 @@ let HAS3D=null;
 function has3D(){if(HAS3D===null){try{const c=document.createElement('canvas');HAS3D=!!(c.getContext('webgl'));}catch(e){HAS3D=false}}return HAS3D}
 function shell3D(title,controls,help,tall){
  const d=$('dlg');d.className='dlg wide g3';
- d.innerHTML=`<h2>${title}</h2><div class="stage"><canvas id="cv3"></canvas><div id="hud3" class="hud3"></div></div><div class="row gctl" style="margin-top:10px">${controls}<button class="btn2" id="gQuit">Opgeven</button></div><p class="note" id="gHud" style="font-weight:700;color:var(--ink)"></p><p class="note">${help}</p>`;
- $('ov').classList.add('on');d.scrollTop=0;
+ d.innerHTML=`<h2>${title}</h2><div class="stage"><canvas id="cv3"></canvas><div id="hud3" class="hud3"></div></div><div class="row gctl" style="margin-top:10px">${controls}<button class="btn2" id="gQuit">Opgeven</button><button class="btn2 sndb" data-kort="1" style="flex:0 0 52px"></button></div><p class="note" id="gHud" style="font-weight:700;color:var(--ink)"></p><p class="note">${help}</p>`;
+ $('ov').classList.add('on');d.scrollTop=0;d.querySelectorAll('.sndb').forEach(SND.label);
  if(tall)$('cv3').style.height='min(64vh,520px)';
  const cv=$('cv3'),R=Renderer3D(cv);
  return {cv,R,hud:$('hud3')};
@@ -73,22 +73,23 @@ function play3DJump(o,done){
  const hm=buildHorse(R,h),rid=buildRider(R,pick(['#1b2a4a','#1f5a3a','#5a1b2a','#222222']));
  let cam=0,y=0,vy=0,air=false,fr=0,faults=0,got=0,fast=false,splash=0,stumble=0,ph=0,C={};
  const base=mode==='cross'?4.3+h.sk.cross*.012:mode==='spr'?4.2+k*.25:4,optFrames=end/(base*1.12);
- const jump=()=>{if(!air&&g.run&&stumble<=0){vy=Math.sqrt(2*G*cap());air=true}};
+ const jump=()=>{if(!air&&g.run&&stumble<=0){vy=Math.sqrt(2*G*cap());air=true;SND.play('blow',{v:.8,r:1.2})}};if(mode==='spr')SND.play('bell',{d:.2});
  cv.addEventListener('pointerdown',jump);$('gJump').onclick=jump;
  if(mode==='cross')$('gTempo').onclick=e=>{fast=!fast;e.target.textContent='Tempo: '+(fast?'vlot':'rustig')};
  bindKeys(g,{Space:d=>d&&jump(),ArrowUp:d=>d&&jump()});
  loopStart(g,dt=>{
   fr+=dt;const v=base*(fast?1.3:1)*(splash>0?.5:1)*(stumble>0?.35:1)*(.72+stam/360);cam+=v*dt;ph+=dt*v*K/4.2;
   if(mode!=='spr')stam=Math.max(5,stam-dt*(mode==='cross'?(fast?.06:.035):.02));
-  if(air){y+=vy*dt;vy-=G*dt;if(y<=0){y=0;vy=0;air=false}}
+  if(air){y+=vy*dt;vy-=G*dt;if(y<=0){y=0;vy=0;air=false;SND.play('thud',{v:1.5,r:.8});SND.play('thud',{v:1.2,d:.07})}}
+  if(!air)SND.hoof(g,fast||mode==='cross'?'gallop':'canter',ph,1,splash>0?'splash':'thud');if(mode==='spr')SND.loop('murmur',.8);else{SND.loop('wind',.7);if(SND.every(g,'b',2,6,dt))SND.play('bird',{pan:Math.random()*2-1})}if(SND.every(g,'s',7,14,dt))SND.play('snort',{v:.7})
   splash=Math.max(0,splash-dt);stumble=Math.max(0,stumble-dt);
   if(mode==='cross'){hm.dirt=Math.min(95,hm.dirt+dt*(splash>0?.12:stumble>0?.08:.006*(fast?1.6:1)));hm.wet=Math.min(.9,hm.wet+dt*(splash>0?.02:.0012))}else if(mode!=='spr'||fr>600)hm.wet=Math.min(.6,hm.wet+dt*.0006);
   const a1=cam+88,a2=cam+150;
   for(const ob of obs){if(ob.done)continue;
-   if(ob.x<a2&&ob.x+ob.w>a1){if(ob.t==='water'){if(y<1)splash=8}else if(ob.t==='ditch'){if(y<1&&!ob.hit){ob.hit=true;faults+=20;stumble=45}}
-    else if(y<ob.h-2&&!ob.hit){ob.hit=true;if(mode==='spr')faults+=4;else if(mode==='cross'){faults+=20;stumble=40}else faults++}}
-   if(ob.x+ob.w<a1)ob.done=true}
-  for(const a of apples)if(!a.got&&Math.abs(a.x-(cam+120))<34&&Math.abs(a.y-y-40)<38){a.got=true;got++}
+   if(ob.x<a2&&ob.x+ob.w>a1){if(ob.t==='water'){if(y<1){if(!splash)SND.play('splash',{gap:.35});splash=8}}else if(ob.t==='ditch'){if(y<1&&!ob.hit){ob.hit=true;faults+=20;stumble=45;SND.play('splash');SND.play('squeal',{v:.5,d:.1})}}
+    else if(y<ob.h-2&&!ob.hit){ob.hit=true;SND.play('knock');if(mode==='spr')SND.play('ooh',{d:.15});if(mode==='spr')faults+=4;else if(mode==='cross'){faults+=20;stumble=40}else faults++}}
+   if(ob.x+ob.w<a1){ob.done=true;if(mode==='spr'&&!ob.hit)SND.clap(.35,1.1)}}
+  for(const a of apples)if(!a.got&&Math.abs(a.x-(cam+120))<34&&Math.abs(a.y-y-40)<38){a.got=true;got++;SND.play('crunch',{v:.6,gap:.4})}
   obs.forEach(ob=>{if(ob.hit&&ob.fall<1)ob.fall=Math.min(1,ob.fall+.04*dt)});
   // tekenen
   const hz=-(cam+120)*K,hy=y*HY;
@@ -104,7 +105,7 @@ function play3DJump(o,done){
   if(splash>0)for(let i=0;i<6;i++)R.draw(appleM,M4.ch(M4.T((Math.random()-.5)*1.6,Math.random()*.6,hz+Math.random()*1.5),M4.S(.6)),{tint:[6,6,6],alpha:.7});
   const passed=obs.filter(ob=>ob.done).length,secs=fr/60;
   $('gHud').textContent=mode==='hack'?`Appels: ${got} · stammen geraakt: ${faults}`:mode==='spr'?`Fouten: ${faults} · hindernis ${passed}/${N}`:`Strafpunten: ${faults} · tijd ${secs.toFixed(1)} s (norm ${(optFrames/60).toFixed(0)} s) · energie ${Math.round(stam)}`;
-  if(cam>end-200){const tp=mode==='cross'?Math.max(0,Math.round((fr-optFrames)/60*.4*10)/10):0;end3(g,{faults,pen:faults+tp,timePen:tp,got,time:secs})}
+  if(cam>end-200){const tp=mode==='cross'?Math.max(0,Math.round((fr-optFrames)/60*.4*10)/10):0;if(mode!=='hack')SND.clap(faults<5?1:.55,faults<5?5:2.5,faults<5?.9:0);else SND.play('snort');end3(g,{faults,pen:faults+tp,timePen:tp,got,time:secs})}
  });
 }
 
@@ -120,7 +121,7 @@ function play3DDres(o,done){
  const cues=[];segs.forEach(s=>{if(s.b[2])cues.push({gait:s.b[2],txt:s.b[3],at:s.t1,score:null})});
  const total=tt+1.5;let cur='Draf',fb='',fbT=0;
  const press=gt=>{if(!g.run)return;const c=cues.find(c=>c.score===null&&t>c.at-1.1);if(!c){fb='Te vroeg!';fbT=1;return}
-  const d=Math.abs(t-c.at);if(gt!==c.gait){c.score=4;fb='Verkeerde gang (4)'}else{c.score=d<.15?10:d<.3?8.5:d<.5?7:5.5;fb=(c.score>=8.5?'Prachtig! ':'Goed. ')+'('+String(c.score).replace('.',',')+')'}cur=gt;fbT=1.4};
+  const d=Math.abs(t-c.at);if(gt!==c.gait){c.score=4;fb='Verkeerde gang (4)'}else{c.score=d<.15?10:d<.3?8.5:d<.5?7:5.5;fb=(c.score>=8.5?'Prachtig! ':'Goed. ')+'('+String(c.score).replace('.',',')+')'}SND.play(c.score>=7?'good':'bad');cur=gt;fbT=1.4};
  document.querySelectorAll('[data-gait]').forEach(b=>b.onclick=()=>press(b.dataset.gait));
  bindKeys(g,{Digit1:d=>d&&press('Stap'),Digit2:d=>d&&press('Draf'),Digit3:d=>d&&press('Galop'),Digit4:d=>d&&press('Halt')});
  const W=(mx,my)=>[my-10,0,-mx];
@@ -143,10 +144,11 @@ function play3DDres(o,done){
  let ph=0,C={},yaw=Math.PI;
  loopStart(g,dt=>{
   t+=dt/60;fbT=Math.max(0,fbT-dt/60);
-  cues.forEach(c=>{if(c.score===null&&t>c.at+.6){c.score=2;fb='Gemist (2)';fbT=1.4;cur=c.gait}});
+  cues.forEach(c=>{if(c.score===null&&t>c.at+.6){c.score=2;SND.play('bad');fb='Gemist (2)';fbT=1.4;cur=c.gait}});
   const P=pos(),hp=W(P.p[0],P.p[1]),dir=[P.d[1],-P.d[0]];const ty=Math.atan2(-dir[0],-dir[1]);
   let dy=ty-yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;yaw+=dy*Math.min(1,.15*dt);
   const gait=!P.mv?'halt':{Stap:'walk',Draf:'trot',Galop:'canter',Halt:'halt'}[cur];{const go=g.lp?Math.hypot(hp[0]-g.lp[0],hp[2]-g.lp[2]):0;g.lp=hp;ph+=gait==='halt'?dt*.01:Math.min(.06,go/({walk:1.75,trot:3.1,canter:3.9}[gait]*(hm.sc||1)))}
+  SND.hoof(g,gait,ph,.9);SND.loop('murmur',.35);if(SND.every(g,'b',4,9,dt))SND.play('bird',{pan:Math.random()*2-1,v:.8});if(SND.every(g,'s',8,16,dt))SND.play('snort',{v:.6});
   camLerp(C,[Math.min(-9,hp[0]-9.5),4.6,hp[2]+6.5],[hp[0]*.85,1.1,hp[2]-1],.06);
   R.begin({eye:C.eye,at:C.at,fov:.8,far:300},ENV.day);R.draw(sky,M4.T(0,-30,-30),{unlit:1});R.draw(scene);
   R.blob(hp[0],hp[2],.8,1.5);const bm=drawHorse(R,hm,M4.ch(M4.T(hp[0],0,hp[2]),M4.RY(yaw)),{gait,ph});R.draw(rid,bm);
@@ -155,7 +157,7 @@ function play3DDres(o,done){
   if(next&&t>next.at-2.4){const r=16+Math.max(0,next.at-t)*40;ring.style.width=ring.style.height=2*r+'px';ring.classList.toggle('ok',Math.abs(next.at-t)<.15);place(ring,sp)}else place(ring,sp,false);
   cue.innerHTML=(next&&t>next.at-2.4?'Opdracht: '+next.txt:'Rijdt in '+cur.toLowerCase())+(fbT>0?`<br><b>${fb}</b>`:'');
   const dn=cues.filter(c=>c.score!==null);$('gHud').textContent=`Onderdeel ${dn.length}/${cues.length} · gemiddeld ${(dn.reduce((a,c)=>a+c.score,0)/(dn.length||1)).toFixed(1).replace('.',',')}`;
-  if(t>total){const tech=cues.reduce((a,c)=>a+(c.score??2),0)/cues.length*10,qual=Math.min(92,42+h.sk.dres*.4+h.bond*.08+h.energy*.04);end3(g,{pct:Math.round((tech*.55+qual*.45)*10)/10,tech})}
+  if(t>total){const tech=cues.reduce((a,c)=>a+(c.score??2),0)/cues.length*10,qual=Math.min(92,42+h.sk.dres*.4+h.bond*.08+h.energy*.04);SND.clap(tech>65?1:.55,tech>65?5:3,tech>75?.7:0);end3(g,{pct:Math.round((tech*.55+qual*.45)*10)/10,tech})}
  });
 }
 
@@ -181,8 +183,8 @@ function play3DMen(o,done){
  loopStart(g,dt=>{
   fr+=dt;let want=inR-inL;if(drag!==null)want=Math.max(-1,Math.min(1,(drag-.5)*3.2));
   steer+=(want-steer)*Math.min(1,.16*dt);x=Math.max(-11,Math.min(11,x+steer*vs*dt*10));
-  const prev=s;s+=vF*(1-.3*Math.abs(steer))*dt;ph+=(s-prev)/3.9;
-  for(const q of gates){if(q.hit===null&&prev<q.s&&s>=q.s){const d=Math.abs(x-q.x),half=gw/2;if(d<half-.7)q.hit=0;else if(d<half+.6){q.hit=3;pen+=3}else{q.hit=5;pen+=5}}if(q.hit===3)q.fall=Math.min(1,q.fall+.05*dt)}
+  const prev=s;s+=vF*(1-.3*Math.abs(steer))*dt;ph+=(s-prev)/3.9;SND.hoof(g,'trot',ph,1);SND.loop('wheels',1);SND.loop('wind',.5);if(SND.every(g,'b',3,7,dt))SND.play('bird',{pan:Math.random()*2-1});if(SND.every(g,'s',8,15,dt))SND.play('snort',{v:.6});
+  for(const q of gates){if(q.hit===null&&prev<q.s&&s>=q.s){const d=Math.abs(x-q.x),half=gw/2;if(d<half-.7){q.hit=0;SND.play('good')}else if(d<half+.6){q.hit=3;pen+=3;SND.play('knock',{r:1.3})}else{q.hit=5;pen+=5;SND.play('bad')}}if(q.hit===3)q.fall=Math.min(1,q.fall+.05*dt)}
   camLerp(C,[x*.55+2.2,4.0,-s+8.6],[x*.85,1.0,-s-7],.1);
   R.begin({eye:C.eye,at:C.at,fov:.9,far:300},ENV.day);R.draw(env.sky,M4.T(C.eye[0],-30,C.eye[2]),{unlit:1});R.draw(env.ground);R.draw(finM);
   gates.forEach((q,i)=>{const z=-q.s;if(z>-s+12||z<-s-90){place(hud.querySelector('#G'+i),[0,0,0],false);return}
@@ -191,7 +193,7 @@ function play3DMen(o,done){
   const yaw=-steer*.35,root=M4.ch(M4.T(x,0,-s),M4.RY(yaw));R.blob(x,-s+1.2,1,2.8,.25);
   drawHorse(R,hm,root,{gait:'trot',ph});R.draw(car,root);
   const secs=fr/60;$('gHud').textContent=`Strafpunten: ${pen} · tijd ${secs.toFixed(1)} s (norm ${(optF/60).toFixed(0)} s)`;
-  if(s>end){const tp=Math.max(0,Math.round((fr-optF)/60*.5*10)/10);end3(g,{pen:pen+tp,cone:pen,timePen:tp,time:secs})}
+  if(s>end){const tp=Math.max(0,Math.round((fr-optF)/60*.5*10)/10);SND.clap(pen<4?1:.5,pen<4?4.5:2.5,pen<4?.8:0);end3(g,{pen:pen+tp,cone:pen,timePen:tp,time:secs})}
  });
 }
 
@@ -207,7 +209,7 @@ function play3DDraf(o,done){
  const vb=3.1+h.sk.draf*.032+h.energy*.004+h.bond*.004;
  let fr=0,boost=0,strain=0,gal=0,galT=0,beat=48,order=[],fb='',fbT=0,dq=false,C={};
  const tap=()=>{if(!g.run||me.fin)return;const p=(fr%beat)/beat,d=Math.min(p,1-p);if(galT>0){strain+=.6;return}
-  if(d<.13){boost=Math.min(2.3,boost+.55);fb='In de maat!';strain=Math.max(0,strain-.3)}else{strain+=1;fb='Uit de maat';if(strain>=2.6){gal++;galT=80;strain=0;fb='GALOP!'}}fbT=40};
+  if(d<.13){boost=Math.min(2.3,boost+.55);fb='In de maat!';SND.play('good');strain=Math.max(0,strain-.3)}else{strain+=1;fb='Uit de maat';if(strain>=2.6){gal++;galT=80;strain=0;fb='GALOP!';SND.play('ooh');SND.play('snort')}}fbT=40};
  $('dTap').onclick=tap;cv.addEventListener('pointerdown',tap);bindKeys(g,{Space:d=>d&&tap()});
  const len=D*K+40,e=new Geo();
  e.add(gPlane(220,len+160,44,Math.round((len+160)/6),(x,z)=>x<-30?(-30-x)*.05:0,(x,y,z)=>x>-7&&x<7?mixc([.72,.55,.38],[.8,.63,.45],noise3(x*.5,0,z*.5)):mixc([.34,.58,.23],[.48,.7,.3],noise3(x*.1,0,z*.1)+(Math.floor(z/5)%2?.1:0))),M4.T(0,0,-len/2+30));
@@ -221,8 +223,8 @@ function play3DDraf(o,done){
  loopStart(g,dt=>{
   fr+=dt;fbT=Math.max(0,fbT-dt);galT=Math.max(0,galT-dt);strain=Math.max(0,strain-.012*dt);boost*=Math.pow(.985,dt);
   if(gal>=3&&!dq){dq=true;me.fin=999}
-  const mv=galT>0||dq?vb*.4:vb+boost;if(!me.fin){me.x+=mv*dt;if(me.x>=D){me.fin=fr;order.push(me)}}me.ph+=dt*mv*K/4.7;
-  npc.forEach(n=>{const surge=n.x>D*.7?.5*Math.random():0,v=n.base+Math.sin(fr*.02+n.lane)*.3+surge;if(!n.fin){n.x+=v*dt;if(n.x>=D){n.fin=fr;order.push(n)}}n.ph+=dt*v*K/4.7});
+  const mv=galT>0||dq?vb*.4:vb+boost;if(!me.fin){me.x+=mv*dt;if(me.x>=D){me.fin=fr;order.push(me)}}me.ph+=dt*mv*K/4.7;SND.hoof(g,galT>0?'gallop':'trot',me.ph,1);{const q=me.x/D;SND.loop('murmur',1);SND.loop('applause',q>.6?(q-.6)*1.5:.06);SND.loop('wheels',.7);if(q>.72&&SND.every(g,'c',1.6,3,dt))SND.play('cheer',{v:.4+q*.5})}
+  npc.forEach(n=>{const surge=n.x>D*.7?.5*Math.random():0,v=n.base+Math.sin(fr*.02+n.lane)*.3+surge;if(!n.fin){n.x+=v*dt;if(n.x>=D){n.fin=fr;order.push(n)}}n.ph+=dt*v*K/4.7;if(Math.abs(n.x-me.x)<260)SND.hoof(n,'trot',n.ph,.45*(1-Math.abs(n.x-me.x)/260),'thud',{pan:(n.lane-me.lane)*.35})});
   const mz=-me.x*K,lx=l=>(l-2.5)*2;
   camLerp(C,[lx(me.lane)-4.6,2.7,mz+6.4],[lx(me.lane)+1,1.1,mz-6],.15);
   R.begin({eye:C.eye,at:C.at,fov:.9,far:320},ENV.day);R.draw(sky,M4.T(C.eye[0],-30,C.eye[2]),{unlit:1});R.draw(scene);
@@ -232,7 +234,7 @@ function play3DDraf(o,done){
   msg.innerHTML=galT>0?'<b>GALOP! Even inhouden…</b>':fbT>0?fb:'';
   const place_=1+npc.filter(n=>n.x>me.x).length;
   $('gHud').textContent=dq?'Gediskwalificeerd: te vaak in galop':`Positie ${place_} van 6 · galop ${gal}/3 · nog ${Math.max(0,Math.round((D-me.x)/D*2100))} m`;
-  if(dq)end3(g,{place:7,dq:true,gal});else if(order.includes(me))end3(g,{place:order.indexOf(me)+1,dq:false,gal});
+  if(dq)end3(g,{place:7,dq:true,gal});else if(order.includes(me)){SND.clap(1,order.indexOf(me)<3?6:3,order.indexOf(me)<3?1:0);end3(g,{place:order.indexOf(me)+1,dq:false,gal})}
  });
 }
 function R0(n){return Math.floor(Math.random()*n)}
@@ -279,7 +281,7 @@ function playClinic(h,kind,done){
  const toolBtns=[...document.querySelectorAll('[data-tool]')];
  toolBtns.forEach(b=>b.onclick=()=>{tool=b.dataset.tool;toolBtns.forEach(x=>x.classList.toggle('on',x===b));msg=''});
  const info=hudLabel(hud,'cinfo','','cue'),mark=hudLabel(hud,'mark','','mark');
- const fail=t=>{mist++;streak++;msg='<b class="bad">'+t+'</b>';if(streak>=2){kick=40;kicked++;streak=0;msg+='<br><b class="bad">Au! Het paard schopt je!</b>'}};
+ const fail=t=>{mist++;streak++;msg='<b class="bad">'+t+'</b>';if(streak<2)SND.play('snort');if(streak>=2){SND.play('squeal');SND.play('kick',{d:.12});kick=40;kicked++;streak=0;msg+='<br><b class="bad">Au! Het paard schopt je!</b>'}};
  const finish=()=>end3(g,{mistakes:mist,od,under,kicked,steps:P.steps.length});
  const doseUI=st=>{const want=P.rate*weight/100,max=Math.max(2,Math.ceil(want*2.4));const unit=P.unit||'ml';
   const box=document.createElement('div');box.className='dose';box.innerHTML=`<b>Dosis ${P.med}</b><span>Bijsluiter: ${String(P.rate).replace('.',',')} ${unit} per 100 kg. Dit paard weegt ongeveer ${weight} kg.</span><input type="range" id="doseR" min="0" max="${max}" step="${weight<200?.1:.5}" value="${Math.round(max*Math.random()*2)/2}"><div class="row"><output id="doseO"></output><button class="btn" id="doseOk">Toedienen</button></div>`;
@@ -301,7 +303,7 @@ function playClinic(h,kind,done){
   streak=0;if(needDose){msg='Goede plek. Stel de dosis in.';doseUI();return}
   msg='<b class="ok">Goed gedaan!</b>';step++;if(step>=P.steps.length)setTimeout(finish,900)});
  loopStart(g,dt=>{
-  ph+=dt*.01;kick=Math.max(0,kick-dt);const cx=Math.sin(ang)*5.6,cz=Math.cos(ang)*5.6;
+  ph+=dt*.01;kick=Math.max(0,kick-dt);if(SND.every(g,'s',7,15,dt))SND.play(alp?'hum':pick(['blow','nicker','snort']),{v:.5});const cx=Math.sin(ang)*5.6,cz=Math.cos(ang)*5.6;
   R.begin({eye:[cx,2.4,cz],at:[0,1.15*sc,0],fov:.8,far:80},ENV.clinic);R.draw(room);R.blob(0,0,.7*sc,1.5*sc,.25,.01);
   drawHorse(R,hm,M4.T(0,0,0),{gait:'halt',ph,tail:Math.sin(ph*3)*.3,kick:kick>0,ears:kick>0?-1:0});
   const st=P.steps[step];

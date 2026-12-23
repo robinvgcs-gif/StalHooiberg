@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(Color.parseColor("#7A1F17"));
         w.setNavigationBarColor(Color.parseColor("#4A2F1C"));
 
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); // volumeknoppen regelen het spelgeluid
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#FBF4E4"));
         setContentView(root);
@@ -262,10 +263,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { super.onPause(); resumed = false; if (web != null) web.onPause(); }
+    protected void onPause() { super.onPause(); resumed = false; geluid(false); if (web != null) web.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); resumed = true; if (web != null) web.onResume(); }
+    protected void onResume() { super.onResume(); resumed = true; if (web != null) web.onResume(); geluid(true); }
+
+    /** Geluid stil zodra je de app verlaat, en weer aan als je terugkomt. */
+    private void geluid(boolean aan) {
+        if (web != null && ready) web.evaluateJavascript("try{SND.hush(" + !aan + ")}catch(e){}", null);
+    }
 
     @Override
     protected void onDestroy() {

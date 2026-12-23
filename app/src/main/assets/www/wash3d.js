@@ -52,7 +52,7 @@ function playCare(h,mode,done){
  const say=(s,every=3)=>{if(t-warned>every){warned=t;msg=s}};
  const puff=(p,n,c,k)=>{if(parts.length>150)return;parts.push({p:V3.a(p,V3.k(n,.03)),v:[n[0]*.012+(Math.random()-.5)*.012,.006+Math.random()*.012,n[2]*.012+(Math.random()-.5)*.012],l:0,m:26+Math.random()*24,c,k,s:k==='dust'?.018+Math.random()*.022:.006+Math.random()*.008})};
  loopStart(g,dt=>{
-  t+=dt/60;ph+=dt*.004;yaw+=spin*dt*.03;startle=Math.max(0,startle-dt);calm=Math.max(0,calm-dt);
+  if(calm<=0)g.cs=0;else if(!g.cs){g.cs=1;SND.play(alp?'hum':'nicker',{v:.6,gap:5})}SND.loop('wind',.35);if(SND.every(g,'b',4,9,dt))SND.play('bird',{pan:Math.random()*2-1,v:.7});if(SND.every(g,'s',9,18,dt))SND.play(alp?'hum':'blow',{v:.8});t+=dt/60;ph+=dt*.004;yaw+=spin*dt*.03;startle=Math.max(0,startle-dt);calm=Math.max(0,calm-dt);
   const hw=hm.neckM?M4.xp(hm.neckM,hm.hd(.28,-.02,0)):[0,1.9*sc,-1.5*sc],V=view==='hoofd'?{a:[hw[0]*.6,hw[1]-.05,hw[2]+.12],d:2.35*sc,e:.18}:view==='benen'?{a:[0,.52*sc,0],d:3.5*sc,e:.45}:{a:[0,1.18*sc,-.12*sc],d:4.9*sc,e:.75};
   camLerp(C,[V.a[0]+Math.sin(yaw)*V.d,V.a[1]+V.e,V.a[2]+Math.cos(yaw)*V.d],V.a,Math.min(1,.12*dt));const eye=C.eye,at=C.at,fov=.85;
   R.begin({eye,at,fov,far:120,shadowR:6},ENV.day);
@@ -65,17 +65,18 @@ function playCare(h,mode,done){
   let work=0,onHead=0,faceHit=0;
   if(hit){const rad={slang:.34,spons:.24,mes:.26,ros:.22,hard:.24,zacht:.25,kam:.3}[tool];
    for(const q of pts){const d=Math.hypot(...V3.s(q.p,hit.p));if(d>rad||V3.d(q.n,V3.s(eye,q.p))<=0)continue;const k=(1-d/rad*.7)*dt*.15;work++;if(q.head&&d<rad*.6)onHead++;
-    if(tool==='slang'){if(q.head){if(d<.09)faceHit=1;if(d<.09&&faceT>14&&!startle){faceT=0;startle=70;headHits++;calm=0;msg='<b class="bad">Niet met de slang in het gezicht! '+nm+' schrikt.</b><br>Neem de spons voor het hoofd.'}continue}
+    if(tool==='slang'){if(q.head){if(d<.09)faceHit=1;if(d<.09&&faceT>14&&!startle){faceT=0;startle=70;SND.play('squeal',{v:.7});SND.play('snort',{d:.35});headHits++;calm=0;msg='<b class="bad">Niet met de slang in het gezicht! '+nm+' schrikt.</b><br>Neem de spons voor het hoofd.'}continue}
      q.wet=Math.min(1,q.wet+k*2.5);q.drop=Math.min(1,q.drop+k*2);q.sweat=Math.max(0,q.sweat-k*4);if(q.foam>0){q.foam=Math.max(0,q.foam-k*2.2);q.mud=Math.max(0,q.mud-k*1.6)}else q.mud=Math.max(0,q.mud-k*.25)}
     else if(tool==='spons'){if(q.head||(view==='hoofd'&&q.foam<=0)){if(q.mud>0&&Math.random()<.10*dt)puff(q.p,q.n,[.36,.25,.15],'drop');q.mud=Math.max(0,q.mud-k*1.3);q.sweat=Math.max(0,q.sweat-k*2);q.wet=Math.min(.55,q.wet+k);if(q.head){if(calm<=0){happy+=.5;msg='<b class="ok">'+nm+' geniet van de zachte spons.</b>'}calm=60}continue}
      if(q.wet<.35){say('De vacht is hier nog droog. Zeep schuimt pas als het nat is.');continue}q.foam=Math.min(1,q.foam+k*2.2);q.mud=Math.max(0,q.mud-k*(q.foam>.4?1.3:.4));q.sweat=Math.max(0,q.sweat-k*2)}
     else if(tool==='mes'){if(q.head)continue;if(q.foam>.2){say('Er zit nog shampoo op: eerst afspoelen, anders smeer je het uit.');continue}if(q.drop>.1&&Math.random()<.06*dt)puff(q.p,q.n,[.75,.86,.96],'drop');q.drop=Math.max(0,q.drop-k*3)}
-    else{const mv=.35+.65*stroke;if(tool==='ros'){if(q.head||q.leg){if(q.head&&!startle){startle=30;headHits++;msg='<b class="bad">Au! De roskam is te hard voor het hoofd.</b><br>Neem de zachte borstel.'}else if(q.leg)say('Op de benen zit weinig vlees: gebruik daar de harde borstel.');continue}
+    else{const mv=.35+.65*stroke;if(tool==='ros'){if(q.head||q.leg){if(q.head&&!startle){startle=30;SND.play('snort');headHits++;msg='<b class="bad">Au! De roskam is te hard voor het hoofd.</b><br>Neem de zachte borstel.'}else if(q.leg)say('Op de benen zit weinig vlees: gebruik daar de harde borstel.');continue}
       if(q.mud>.03){if(Math.random()<.16*dt*mv)puff(q.p,q.n,[.40,.29,.18],Math.random()<.5?'crumb':'dust');q.mud=Math.max(0,q.mud-k*1.1*mv);q.dust=Math.min(1,q.dust+k*.5*mv)}else if(Math.random()<.02*dt)puff(q.p,q.n,[.74,.68,.58],'dust');q.sweat=Math.max(0,q.sweat-k*1.4*mv)}
-     else if(tool==='hard'){if(q.head){if(!startle){startle=30;headHits++;msg='<b class="bad">Die borstel prikt in het gezicht.</b><br>Neem de zachte borstel.'}continue}if((q.dust>.05||q.mud>.03)&&Math.random()<.14*dt*mv)puff(q.p,q.n,q.mud>.03?[.42,.31,.20]:[.80,.75,.66],'dust');q.mud=Math.max(0,q.mud-k*(q.leg?1.2:.45)*mv);q.dust=Math.max(0,q.dust-k*1.7*mv);q.sweat=Math.max(0,q.sweat-k*mv)}
+     else if(tool==='hard'){if(q.head){if(!startle){startle=30;SND.play('snort');headHits++;msg='<b class="bad">Die borstel prikt in het gezicht.</b><br>Neem de zachte borstel.'}continue}if((q.dust>.05||q.mud>.03)&&Math.random()<.14*dt*mv)puff(q.p,q.n,q.mud>.03?[.42,.31,.20]:[.80,.75,.66],'dust');q.mud=Math.max(0,q.mud-k*(q.leg?1.2:.45)*mv);q.dust=Math.max(0,q.dust-k*1.7*mv);q.sweat=Math.max(0,q.sweat-k*mv)}
      else if(tool==='zacht'){if(q.head){q.mud=Math.max(0,q.mud-k*1.1*mv);if(calm<=0){happy+=.5;msg='<b class="ok">'+nm+' doet de ogen half dicht. Heerlijk.</b>'}calm=60}q.dust=Math.max(0,q.dust-k*.8*mv);if(q.dust<.3&&q.mud<.1)q.shine=Math.min(1,q.shine+k*1.3*mv);else if(!q.head)say('Hier zit nog stof of modder. Eerst de roskam en de harde borstel.',5)}
      else if(tool==='kam'){}}}
    if(tool==='kam'){const o=hit.p,mn=!alp&&(o[2]<-.45*sc&&o[1]>1.45*sc||o[2]>.75*sc);if(mn){tangle=Math.max(0,tangle-dt*.0026*(.4+.6*stroke));if(tangle>.05&&Math.random()<.05*dt)puff(hit.p,hit.n,[.70,.62,.5],'dust')}else say('Kam de manen (bij het hoofd en de hals) of de staart.')}}
+  if(down&&tool==='slang')SND.loop('hose',1);else if(hit&&stroke>.12){g.br=(g.br||0)-dt/60;if(g.br<=0){g.br=.26+.22*(1-stroke);SND.play(tool==='spons'?'squish':'brush',{v:.5+.7*stroke,r:{ros:.75,hard:.95,zacht:1.25,kam:1.6,mes:.6,spons:1}[tool]})}}
   faceT=faceHit?faceT+dt:0;
   // paard
   const shake=startle>0?Math.sin(startle*.6)*.25*(startle/70):0,root=M4.ch(M4.T(shake*.15,0,0),M4.RY(shake*.2));

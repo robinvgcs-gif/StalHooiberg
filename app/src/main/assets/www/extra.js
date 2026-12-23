@@ -169,7 +169,7 @@ function play3DLap(h,title,done){
  const conf=Array.from({length:160},()=>({x:rnd(-20,20),y:rnd(5,25),z:rnd(-20,20),c:pick([RED,BLUE,[.95,.8,.2],[.2,.7,.35],[1,1,1]]),r:rnd(0,6),s:rnd(.02,.05)}));
  const cm=[RED,BLUE,[.95,.8,.2],[.2,.7,.35],[1,1,1]].map(c=>R.mesh(gBox(.18,.02,.12,c)));
  let t=0,ph=0;
- loopStart(g,dt=>{t+=dt/60;ph+=dt*.03;const a=t*.35,x=Math.cos(a)*18,z=Math.sin(a)*18,yaw=Math.PI-a;
+ SND.play('cheer');SND.play('whinny',{d:1.6});loopStart(g,dt=>{t+=dt/60;ph+=dt*.03;SND.loop('applause',1);SND.hoof(g,'canter',ph,1);if(SND.every(g,'c',2,3.6,dt))SND.play('cheer',{v:.8,pan:Math.random()*1.6-.8});const a=t*.35,x=Math.cos(a)*18,z=Math.sin(a)*18,yaw=Math.PI-a;
   R.begin({eye:[Math.cos(a+.36)*14.2,1.9,Math.sin(a+.36)*14.2],at:[x,1.45,z],fov:.85,shadowR:16},ENV.day);R.draw(sky,M4.T(0,-30,0),{unlit:1});R.draw(scene);
   R.blob(x,z,.8,1.6);const bm=drawHorse(R,hm,M4.ch(M4.T(x,0,z),M4.RY(yaw)),{gait:'canter',ph});R.draw(rid,bm);for(const s of [-1,1])R.draw(rib,M4.ch(hm.neckM,M4.T(...hm.hd(.05,-.045,s*.118))));
   conf.forEach((c,i)=>{c.y-=c.s*dt*3;if(c.y<0)c.y=rnd(15,25);R.draw(cm[i%5],M4.ch(M4.T(c.x,c.y,c.z),M4.RX(t*3+c.r),M4.RZ(t*2+c.r)))});

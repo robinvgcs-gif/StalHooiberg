@@ -10,7 +10,7 @@ function gameShell(title,controls,help){
  cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
  return {cv,ctx,W,H};
 }
-function endGame(res){if(!GM)return;const g=GM;GM=null;g.run=false;(g.off||[]).forEach(f=>f());g.done(res)}
+function endGame(res){if(!GM)return;SND.noEar();const g=GM;GM=null;g.run=false;(g.off||[]).forEach(f=>f());g.done(res)}
 function bindKeys(g,map){const f=e=>{const k=map[e.code];if(k){e.preventDefault();k(e.type==='keydown')}};addEventListener('keydown',f);addEventListener('keyup',f);g.off.push(()=>{removeEventListener('keydown',f);removeEventListener('keyup',f)})}
 function loopStart(g,step){g.last=performance.now();const tick=now=>{if(!g.run||GM!==g)return;const dt=Math.max(0,Math.min(2.5,(now-g.last)/16.67));g.last=now;step(dt);if(g.R&&g.R.flush)g.R.flush();if(g.run&&GM===g)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 function quitBtn(g){$('gQuit').onclick=()=>endGame({quit:true})}

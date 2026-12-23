@@ -498,10 +498,12 @@ function gameOver(){
 
 /* ---------- dialogen ---------- */
 function showDlg(t,html,btns){const d=$('dlg');d.className='dlg';d.innerHTML=`<h2>${esc(t)}</h2>${html}${btns||'<button class="btn" id="dlgOk" style="width:100%;margin-top:10px">Verder</button>'}`;$('ov').classList.add('on');d.scrollTop=0;d.querySelector('button')?.focus()}
+function evSound(ev,h){const a=!h?'':kind(h)==='alpaca'?'hum':kind(h)==='ezel'?'bray':'nicker';if(ev.snd)return;ev.snd=1;if(ev.k==='wolf'){SND.play('howl');SND.play('squeal',{d:2.6,v:.6})}else if(/gebor|veulen/i.test(ev.title))SND.play('nicker',{r:1.5});else if(a)SND.play(a,{v:.8})}
 function nextEvent(){
  if(!S.pending.length){$('ov').classList.remove('on');render();return}
  const ev=S.pending[0];if(ev.hid&&!H(ev.hid)){S.pending.shift();return nextEvent()}
  const h=ev.hid?H(ev.hid):null;
+ evSound(ev,h);
  showDlg(ev.title,`${h?`<div class="evh">${horseSVG(h)}</div>`:''}<p>${esc(ev.text)}</p>`,ev.opts?`<div class="evo">${ev.opts.map(([a,l])=>`<button class="btn" data-ev="${a}">${esc(l)}</button>`).join('')}</div>`:'<button class="btn" data-ev="ok" style="width:100%;margin-top:10px">Oké</button>');
 }
 function chooseProf(){showDlg('Welkom op je eigen paardenhoeve!','<p>Je hebt een vervallen hoeve gekocht met één paard en € 3.000. Alles is kapot, dus je moet zuinig zijn. Wat voor stalhouder word jij?</p>',`<div class="evo">${Object.entries(PROFS).map(([k,p])=>`<button class="btn" data-prof="${k}" style="text-align:left">${p.n}<small>${p.d}</small></button>`).join('')}</div>`)}
@@ -517,16 +519,16 @@ document.addEventListener('click',e=>{
  if(econClick(t,d))return;
  if(d.ev==='zelf'){const ev=S.pending.shift(),h=ev&&H(ev.hid);if(h)openClinic(h,ev.k==='wolf'?'wolfbeet':ev.k);else nextEvent();return}
  if(d.ev){const ev=S.pending.shift();const res=ev&&d.ev!=='ok'?resolveEvent(ev,d.ev):'';if(res){showDlg(ev.title,`<p>${esc(res)}</p>`);render()}else nextEvent();return}
- if(t.id==='endDay'){endDay();render();return}
+ if(t.id==='endDay'){endDay();SND.play('rooster',{v:.8});render();return}
  if(d.go){S.view=d.go;render();scrollTo({top:0});return}
- if(d.sel){S.sel=+d.sel;render();$('view').querySelector('.hcard')?.scrollIntoView({block:'nearest'});return}
+ if(d.sel){{const q=H(+d.sel);if(q)SND.play(kind(q)==='alpaca'?'hum':kind(q)==='ezel'?'bray':pick(['nicker','nicker','snort']),{v:.7,gap:1.2,r:q.age<1?1.5:1})}S.sel=+d.sel;render();$('view').querySelector('.hcard')?.scrollIntoView({block:'nearest'});return}
  if(d.act){if(act(d.act)!=='hold')render();return}
  if(d.ride){startRide(d.ride);render();return}
  if(d.buy){const p={hay:S.hayP,oats:70,carrots:25,med:35}[d.buy],q=d.buy==='med'?1:10;if(S.money<p)return;if((d.buy==='hay'||d.buy==='oats')&&S.stock[d.buy]+q>STORE[S.b.schuur])return;spend(p,'Voer');S.stock[d.buy]+=q;toast('Gekocht!')}
  if(d.mkt){const h=S.market[+d.mkt],p=h&&buyPrice(h);if(!h||S.money<p||freeBoxes()<1||quar())return;spend(p,'Paard gekocht');S.horses.push(h);S.market.splice(+d.mkt,1);S.sel=h.id;log(`${h.name} (${BREEDS[h.b].n}) gekocht voor ${eur(p)}.`);toast(kind(h)==='eenhoorn'?'Een echte eenhoorn! Welkom, '+h.name+'!':'Welkom, '+h.name+'!')}
  if(d.build){const k=d.build,L=S.b[k];if(L>=4)return;const c=Math.round(BUILD[k].base*COSTF[L]);if(S.money<c)return;spend(c,'Verbouwing');S.b[k]++;S.rep+=2;log(`${BUILD[k].n} ${L?'opgeknapt naar':'hersteld:'} ${STARS(L+1)}.`);showDlg(`${BUILD[k].n}: ${STARS(L+1)}`,`<p>${BUILD[k].fx[L+1]}.</p><p class="note">Onderhoud: ${eur(UPKEEP[L+1])} per dag.</p>`)}
  if(d.lesson){const s=S.students.find(x=>x.id===+d.lesson),h=H(+$('ls'+d.lesson)?.value);if(!s||!h||!useTime(1))return;const p=Math.round(lessonPay(s)*persMod(h,'les'));earn(p,'Lessen');h.energy=cl(h.energy-20);h.sk[s.disc]=cl(h.sk[s.disc]+.3);S.taught.push(s.id);S.rep+=.3;toast(lessonXP(s)?`${s.name} is nu niveau ${s.lvl}!`:`Les gegeven: + ${eur(p)}`);log(`${s.name} reed op ${h.name}: ${eur(p)}.`)}
- if(d.goal){const g=GOALS.find(x=>x.id===d.goal);if(!g||S.claimed[g.id]||!g.c())return;S.claimed[g.id]=1;if(g.r)earn(g.r,'Doel');S.rep+=3;log('Doel behaald: '+g.t);toast(g.r?'Beloning: '+eur(g.r):'Een gouden trofee!')}
+ if(d.goal){const g=GOALS.find(x=>x.id===d.goal);if(!g||S.claimed[g.id]||!g.c())return;S.claimed[g.id]=1;if(g.r)earn(g.r,'Doel');S.rep+=3;log('Doel behaald: '+g.t);SND.clap(.9,3,.7);toast(g.r?'Beloning: '+eur(g.r):'Een gouden trofee!')}
  if(d.loan){if(S.loan)return;const a=+d.loan;S.loan={left:a===2000?2300:5900,daily:a===2000?115:197};earn(a,'Lening');log(`Lening van ${eur(a)} afgesloten.`)}
  if(d.offer){const o=S.offers.find(x=>x.id===+d.offer);if(!o||freeBoxes()<1||quar())return;o.h.boarder={owner:o.owner,fee:o.fee,days:o.days,warn:0};S.horses.push(o.h);S.offers=S.offers.filter(x=>x!==o);log(`Pensionpaard ${o.h.name} van ${o.owner} is binnen.`);toast(o.h.name+' staat nu bij jou in pension')}
  render();
