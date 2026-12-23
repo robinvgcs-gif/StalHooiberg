@@ -222,10 +222,14 @@ function frameM(p,n,fwd,sx=1,sy=1,sz=1){const y=V3.n(n);let z=V3.s(fwd,V3.k(y,V3
 // hand: uit één stuk, met nagels en manchet; handpalm aan de -y kant, vingers naar +z
 function buildHand(R,skin=[.90,.70,.58],sleeve=[.15,.20,.30]){const M=HAND_MESH,bin=atob(M.d),u=new Uint8Array(bin.length);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i);const n=M.n,q=new DataView(u.buffer),g=new Geo(),io=10*n,lo=io+M.t*6,C=[skin,[.95,.78,.70],sc3(sleeve,.8)];
  for(let t=0;t<M.t;t++)for(let j=0;j<3;j++){const i=u[io+(t*3+j)*2]|u[io+(t*3+j)*2+1]<<8,p=[-q.getInt16(i*2,true)/80000,q.getInt16((n+i)*2,true)/80000,-q.getInt16((2*n+i)*2,true)/80000];let c=sc3(C[u[lo+t]],.6+.4*u[9*n+i]/255);if(u[lo+t]===0&&p[2]>.05)c=mixc(c,[.93,.62,.52],Math.min(.35,(p[2]-.05)*5));g.v(p,[-q.getInt8(6*n+i)/127,q.getInt8(7*n+i)/127,-q.getInt8(8*n+i)/127],c)}
- const sl=new Geo();sl.add(gCyl(.052,.038,0,1,(x,y,z)=>sc3(sleeve,.9+.2*noise3(x*60,y*9,z*60)),16,false));return {h:R.mesh(g),sl:R.mesh(sl)}}
+ const sl=new Geo();sl.add(gCyl(.052,.038,0,1,(x,y,z)=>sc3(sleeve,.9+.2*noise3(x*60,y*9,z*60)),16,false));const cl=(x,y,z)=>sc3(sleeve,.9+.2*noise3(x*60,y*9,z*60)),up=new Geo(),eb=new Geo();up.add(gCyl(.052,.064,0,1,cl,16,false));eb.add(gEll(.0525,.0525,.0525,cl,14));return {h:R.mesh(g),sl:R.mesh(sl),up:R.mesh(up),el:R.mesh(eb)}}
 // teken hand op plek p, handpalm tegen normaal n, vingers richting fwd; schouder sh
 function drawHand(R,H,p,n,fwd,curl,sh){const M=M4.ch(frameM(V3.a(p,V3.k(n,.012)),n,fwd),M4.RX(-curl*.35));R.draw(H.h,M);
- if(sh){const w=M4.xp(M,[0,.004,-.13]),d=V3.s(w,sh),L=Math.hypot(...d);R.draw(H.sl,frameM(sh,d,Math.abs(d[1])/L>.9?[1,0,0]:[0,1,0],1,L*1.02,1))}}
+ // arm met vaste lengtes en een elleboog; reikt het net niet, dan leun je iets naar voren
+ if(sh){const w=M4.xp(M,[0,.004,-.13]),U=.30,F=.275;let v=V3.s(w,sh),L=Math.hypot(...v)||.01;const ln=Math.min(.30,Math.max(0,L-.555));if(ln>0){sh=V3.a(sh,V3.k(v,ln/L));v=V3.s(w,sh);L=Math.hypot(...v)}
+  const k=Math.max(1,L/.57,.10/L*0),u=U*k,f=F*k,d=V3.k(v,1/L),al=Math.max(.02,(u*u-f*f+L*L)/(2*L)),h=Math.sqrt(Math.max(0,u*u-al*al));let po=V3.s([0,-1,0],V3.k(d,-d[1]));po=V3.d(po,po)<.02?V3.n(V3.x(d,[1,0,0])):V3.n(po);
+  const el=V3.a(sh,V3.a(V3.k(d,al),V3.k(po,h))),ax=q=>Math.abs(q[1])/Math.hypot(...q)>.9?[1,0,0]:[0,1,0],q1=V3.s(w,el),q2=V3.s(sh,el);
+  R.draw(H.sl,frameM(el,q1,ax(q1),1,Math.hypot(...q1)*1.03,1));R.draw(H.up,frameM(el,q2,ax(q2),1,Math.hypot(...q2),1));R.draw(H.el,M4.T(...el))}}
 function geoPts(g,step,keep){const o=[];for(let i=0;i<g.p.length/3;i+=step){const p=[g.p[i*3],g.p[i*3+1],g.p[i*3+2]],n=[g.n[i*3],g.n[i*3+1],g.n[i*3+2]];if(!keep||keep(p,n))o.push({p,n})}return o}
 const MUDC=[[.3,.2,.11],[.38,.27,.15],[.47,.37,.24]];
 function mudGeo(pts,amt,seed){const g=new Geo();pts.forEach((q,i)=>{const r=hash3(i,seed,.7);if(r>amt*q.w)return;const s=.025+hash3(i,seed,2.3)*.035,pp=V3.a(q.p,V3.k(q.n,.008)),c=Math.floor(hash3(i,seed,5)*3);
