@@ -165,13 +165,13 @@ function play3DLap(h,title,done){
  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;e.add(gStand(Math.cos(a)*31,Math.sin(a)*31,20,6,-a-Math.PI/2,['#d33b2c','#2f6fd1','#f0b93a','#1f9a6a'][i%4]))}
  for(let i=0;i<36;i++){const a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;e.add(gRod([Math.cos(a)*24,.9,Math.sin(a)*24],[Math.cos(b)*24,.9,Math.sin(b)*24],.06,.06,WHITE,6))}
  for(let i=0;i<5;i++)e.add(gCloud(-60+i*30,45,-80,6));
- const scene=R.mesh(e),sky=R.mesh(skyDome([.3,.52,.88],[.82,.9,.97])),hm=buildHorse(R,h),rid=buildRider(R,'#1b2a4a'),rib=R.mesh(new Geo().add(gCyl(.16,.16,0,.04,[.2,.35,.85],16)).add(gBox(.08,.3,.02,[.2,.35,.85]),M4.T(-.05,-.15,0)).add(gBox(.08,.3,.02,[.2,.35,.85]),M4.T(.05,-.15,0)));
+ const scene=R.mesh(e),sky=R.mesh(skyDome([.3,.52,.88],[.82,.9,.97])),hm=buildHorse(R,h),rid=buildRider(R,'#1b2a4a'),rib=R.mesh((()=>{const g=new Geo(),b=[.12,.22,.70],o=[.88,.42,.08];for(let i=0;i<16;i++){const a=i/16*6.283;g.add(gEll(.012,.022,.03,i%2?b:o,6),M4.ch(M4.RX(a),M4.T(0,.055,0)))}g.add(gEll(.014,.042,.042,[.95,.82,.30],12));[-1,1].forEach(s=>g.add(gBox(.006,.20,.034,s>0?b:o),M4.ch(M4.T(0,-.13,s*.022),M4.RX(s*-.14))));return g})());
  const conf=Array.from({length:160},()=>({x:rnd(-20,20),y:rnd(5,25),z:rnd(-20,20),c:pick([RED,BLUE,[.95,.8,.2],[.2,.7,.35],[1,1,1]]),r:rnd(0,6),s:rnd(.02,.05)}));
  const cm=[RED,BLUE,[.95,.8,.2],[.2,.7,.35],[1,1,1]].map(c=>R.mesh(gBox(.18,.02,.12,c)));
  let t=0,ph=0;
  loopStart(g,dt=>{t+=dt/60;ph+=dt*.03;const a=t*.35,x=Math.cos(a)*18,z=Math.sin(a)*18,yaw=-a;
-  R.begin({eye:[Math.cos(a-.5)*28,7,Math.sin(a-.5)*28],at:[x,1.5,z],fov:.85},ENV.day);R.draw(sky,M4.T(0,-30,0),{unlit:1});R.draw(scene);
-  R.blob(x,z,.8,1.6);const bm=drawHorse(R,hm,M4.ch(M4.T(x,0,z),M4.RY(yaw)),{gait:'canter',ph});R.draw(rid,bm);R.draw(rib,M4.ch(bm,M4.T(.3,1.7,-.95),M4.RY(Math.PI/2)));
+  R.begin({eye:[Math.cos(a+.36)*14.2,1.9,Math.sin(a+.36)*14.2],at:[x,1.45,z],fov:.85,shadowR:16},ENV.day);R.draw(sky,M4.T(0,-30,0),{unlit:1});R.draw(scene);
+  R.blob(x,z,.8,1.6);const bm=drawHorse(R,hm,M4.ch(M4.T(x,0,z),M4.RY(yaw)),{gait:'canter',ph});R.draw(rid,bm);for(const s of [-1,1])R.draw(rib,M4.ch(hm.neckM,M4.T(...hm.hd(.05,-.045,s*.118))));
   conf.forEach((c,i)=>{c.y-=c.s*dt*3;if(c.y<0)c.y=rnd(15,25);R.draw(cm[i%5],M4.ch(M4.T(c.x,c.y,c.z),M4.RX(t*3+c.r),M4.RZ(t*2+c.r)))});
   $('gHud').textContent='Hoera voor '+h.name+'!';if(t>12)end3(g,{})});
 }

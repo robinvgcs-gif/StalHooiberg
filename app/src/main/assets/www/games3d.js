@@ -78,7 +78,7 @@ function play3DJump(o,done){
  if(mode==='cross')$('gTempo').onclick=e=>{fast=!fast;e.target.textContent='Tempo: '+(fast?'vlot':'rustig')};
  bindKeys(g,{Space:d=>d&&jump(),ArrowUp:d=>d&&jump()});
  loopStart(g,dt=>{
-  fr+=dt;const v=base*(fast?1.3:1)*(splash>0?.5:1)*(stumble>0?.35:1)*(.72+stam/360);cam+=v*dt;ph+=dt*v*.018;
+  fr+=dt;const v=base*(fast?1.3:1)*(splash>0?.5:1)*(stumble>0?.35:1)*(.72+stam/360);cam+=v*dt;ph+=dt*v*K/4.2;
   if(mode!=='spr')stam=Math.max(5,stam-dt*(mode==='cross'?(fast?.06:.035):.02));
   if(air){y+=vy*dt;vy-=G*dt;if(y<=0){y=0;vy=0;air=false}}
   splash=Math.max(0,splash-dt);stumble=Math.max(0,stumble-dt);
@@ -92,7 +92,7 @@ function play3DJump(o,done){
   obs.forEach(ob=>{if(ob.hit&&ob.fall<1)ob.fall=Math.min(1,ob.fall+.04*dt)});
   // tekenen
   const hz=-(cam+120)*K,hy=y*HY;
-  camLerp(C,[3.4+Math.sin(fr*.004)*1.2,2.5+hy*.5,hz+7.8],[0,1.2+hy*.7,hz-5],.12);
+  camLerp(C,[2.9+Math.sin(fr*.004)*1.0,2.3+hy*.5,hz+5.6],[0,1.25+hy*.7,hz-4],.12);
   R.begin({eye:C.eye,at:C.at,fov:.95,far:350},ENV.day);
   R.draw(env.sky,M4.T(C.eye[0],-30,C.eye[2]),{unlit:1});R.draw(env.ground);if(extra)R.draw(extra);
   obs.forEach((ob,i)=>{const z0=-ob.x*K;if(z0>hz+15||z0<hz-120)return;const M=om[i];if(M.m)R.draw(M.m);
@@ -100,7 +100,7 @@ function play3DJump(o,done){
   apples.forEach(a=>{if(a.got)return;const az=-a.x*K;if(az>hz+10||az<hz-80)return;R.draw(appleM,M4.T(Math.sin(a.x)*.4,a.y*HY+.9,az))});
   R.blob(0,hz,.7,1.6,.3);
   const st={gait:fast||mode==='cross'?'gallop':'canter',ph,jump:air?(vy>0?1:-1):0,pitch:air?Math.max(-.35,Math.min(.35,vy*.045)):stumble>0?-.15:0};
-  const bm=drawHorse(R,hm,M4.T(0,hy,hz),st);R.draw(rid,M4.ch(bm,M4.T(0,air?.05:Math.abs(Math.sin(ph*Math.PI*2))*.04,0),M4.RX(air&&vy>0?-.25:0)));
+  const bm=drawHorse(R,hm,M4.T(0,hy,hz),st);R.draw(rid,bm);
   if(splash>0)for(let i=0;i<6;i++)R.draw(appleM,M4.ch(M4.T((Math.random()-.5)*1.6,Math.random()*.6,hz+Math.random()*1.5),M4.S(.6)),{tint:[6,6,6],alpha:.7});
   const passed=obs.filter(ob=>ob.done).length,secs=fr/60;
   $('gHud').textContent=mode==='hack'?`Appels: ${got} · stammen geraakt: ${faults}`:mode==='spr'?`Fouten: ${faults} · hindernis ${passed}/${N}`:`Strafpunten: ${faults} · tijd ${secs.toFixed(1)} s (norm ${(optFrames/60).toFixed(0)} s) · energie ${Math.round(stam)}`;
@@ -147,7 +147,7 @@ function play3DDres(o,done){
   const P=pos(),hp=W(P.p[0],P.p[1]),dir=[P.d[1],-P.d[0]];const ty=Math.atan2(-dir[0],-dir[1]);
   let dy=ty-yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;yaw+=dy*Math.min(1,.15*dt);
   const gait=!P.mv?'halt':{Stap:'walk',Draf:'trot',Galop:'canter',Halt:'halt'}[cur];ph+=dt*(gait==='walk'?.018:gait==='trot'?.03:gait==='canter'?.034:.01);
-  camLerp(C,[-17,7.5,hp[2]+9],[hp[0]*.6,1,hp[2]-2],.06);
+  camLerp(C,[Math.min(-9,hp[0]-9.5),4.6,hp[2]+6.5],[hp[0]*.85,1.1,hp[2]-1],.06);
   R.begin({eye:C.eye,at:C.at,fov:.8,far:300},ENV.day);R.draw(sky,M4.T(0,-30,-30),{unlit:1});R.draw(scene);
   R.blob(hp[0],hp[2],.8,1.5);const bm=drawHorse(R,hm,M4.ch(M4.T(hp[0],0,hp[2]),M4.RY(yaw)),{gait,ph});R.draw(rid,bm);
   letters.forEach(([l,mx,my])=>{const p=W(mx,my),ox=my===0?-1.2:my===20?1.2:0,oz=mx===0?1.2:mx===60?-1.2:0;place(hud.querySelector('#L'+l),R.project([p[0]+ox,1.2,p[2]+oz]))});
@@ -181,9 +181,9 @@ function play3DMen(o,done){
  loopStart(g,dt=>{
   fr+=dt;let want=inR-inL;if(drag!==null)want=Math.max(-1,Math.min(1,(drag-.5)*3.2));
   steer+=(want-steer)*Math.min(1,.16*dt);x=Math.max(-11,Math.min(11,x+steer*vs*dt*10));
-  const prev=s;s+=vF*(1-.3*Math.abs(steer))*dt;ph+=dt*.028;
+  const prev=s;s+=vF*(1-.3*Math.abs(steer))*dt;ph+=(s-prev)/3.9;
   for(const q of gates){if(q.hit===null&&prev<q.s&&s>=q.s){const d=Math.abs(x-q.x),half=gw/2;if(d<half-.7)q.hit=0;else if(d<half+.6){q.hit=3;pen+=3}else{q.hit=5;pen+=5}}if(q.hit===3)q.fall=Math.min(1,q.fall+.05*dt)}
-  camLerp(C,[x*.5,5.2,-s+10.5],[x*.8,.8,-s-8],.1);
+  camLerp(C,[x*.55+2.2,4.0,-s+8.6],[x*.85,1.0,-s-7],.1);
   R.begin({eye:C.eye,at:C.at,fov:.9,far:300},ENV.day);R.draw(env.sky,M4.T(C.eye[0],-30,C.eye[2]),{unlit:1});R.draw(env.ground);R.draw(finM);
   gates.forEach((q,i)=>{const z=-q.s;if(z>-s+12||z<-s-90){place(hud.querySelector('#G'+i),[0,0,0],false);return}
    [-1,1].forEach(sd=>{const cx=q.x+sd*gw/2;R.blob(cx,z,.4,.4,.2);R.draw(coneM,M4.T(cx,0,z));const near=q.hit===3&&Math.abs(x-cx)<1.2;R.draw(ballM,near?M4.T(cx+q.fall*.5,lerp(.86,.12,q.fall),z):M4.T(cx,.86,z))});
@@ -221,10 +221,10 @@ function play3DDraf(o,done){
  loopStart(g,dt=>{
   fr+=dt;fbT=Math.max(0,fbT-dt);galT=Math.max(0,galT-dt);strain=Math.max(0,strain-.012*dt);boost*=Math.pow(.985,dt);
   if(gal>=3&&!dq){dq=true;me.fin=999}
-  const mv=galT>0||dq?vb*.4:vb+boost;if(!me.fin){me.x+=mv*dt;if(me.x>=D){me.fin=fr;order.push(me)}}me.ph+=dt*mv*.0075;
-  npc.forEach(n=>{const surge=n.x>D*.7?.5*Math.random():0,v=n.base+Math.sin(fr*.02+n.lane)*.3+surge;if(!n.fin){n.x+=v*dt;if(n.x>=D){n.fin=fr;order.push(n)}}n.ph+=dt*v*.0075});
+  const mv=galT>0||dq?vb*.4:vb+boost;if(!me.fin){me.x+=mv*dt;if(me.x>=D){me.fin=fr;order.push(me)}}me.ph+=dt*mv*K/4.7;
+  npc.forEach(n=>{const surge=n.x>D*.7?.5*Math.random():0,v=n.base+Math.sin(fr*.02+n.lane)*.3+surge;if(!n.fin){n.x+=v*dt;if(n.x>=D){n.fin=fr;order.push(n)}}n.ph+=dt*v*K/4.7});
   const mz=-me.x*K,lx=l=>(l-2.5)*2;
-  camLerp(C,[lx(me.lane)-5.5,3.4,mz+8],[lx(me.lane)+1,1.1,mz-6],.15);
+  camLerp(C,[lx(me.lane)-4.6,2.7,mz+6.4],[lx(me.lane)+1,1.1,mz-6],.15);
   R.begin({eye:C.eye,at:C.at,fov:.9,far:320},ENV.day);R.draw(sky,M4.T(C.eye[0],-30,C.eye[2]),{unlit:1});R.draw(scene);
   [...npc,me].forEach(r=>{const z=-r.x*K;if(z>mz+15||z<mz-120)return;const root=M4.T(lx(r.lane),0,z);R.blob(lx(r.lane),z+1,.8,2.6,.25);
    drawHorse(R,r.mod,root,{gait:r===me&&galT>0?'gallop':'trot',ph:r.ph});R.draw(r.sul,root)});
@@ -270,9 +270,10 @@ function playClinic(h,kind,done){
  e.add(gCyl(.6,.9,0,.4,[.95,.95,.92],14),M4.T(0,3.6,0));
  const alp=BREEDS[h.b].k==='alpaca',room=R.mesh(e),hm=alp?buildAlpaca(R,h):buildHorse(R,{...h,age:Math.max(3,h.age)}),sc=alp?1:hm.sc;
  const Z=(p)=>[p[0]*sc,p[1]*sc,p[2]*sc];
- const zones={hals:[[.24,1.85,-1.05],[-.24,1.85,-1.05]],borst:[[.36,1.25,-.42],[-.36,1.25,-.42]],buik:[[.38,1.3,.2],[-.38,1.3,.2]],rug:[[0,1.8,.1]],achter:[[0,1.55,1.16]],hoofd:[[.15,1.95,-1.68],[-.15,1.95,-1.68],[0,2.05,-1.85]],mond:[[.1,1.6,-1.98],[-.1,1.6,-1.98]],keel:[[.12,1.78,-1.42],[-.12,1.78,-1.42]]};
- [['LF',-.2,-.62],['RF',.2,-.62],['LH',-.19,.7],['RH',.19,.7]].forEach(([k,x,z])=>{zones[k+'_been']=[[x,.5,z]];zones[k+'_hoef']=[[x,.06,z<0?z-.04:.77]]});
- if(alp)Object.assign(zones,{hals:[[.15,1.5,-.5],[-.15,1.5,-.5]],borst:[[.3,.95,-.4],[-.3,.95,-.4]],buik:[[.38,1,.05],[-.38,1,.05]],achter:[[0,1.05,.62]],hoofd:[[0,2.15,-.66]],mond:[[0,2.0,-.86]],keel:[[0,1.85,-.62]],rug:[[0,1.36,0]]});
+ const two=(x,y,z)=>[hm.at([x,y,z]),hm.at([-x,y,z])],hh2=(a,f,x)=>[hm.hd(a,f,x),hm.hd(a,f,-x)];
+ const zones=alp?{hals:two(.10,1.35,-.48),borst:two(.24,.78,-.22),buik:two(.26,.78,.08),rug:[[0,1.05,0]],achter:[[0,.92,.60]],hoofd:[...hh2(.03,.09,.06),hm.hd(.14,.05)],mond:hh2(.24,-.03,.035),keel:hh2(.03,-.10,.04)}
+  :{hals:two(.15,1.84,-.88),borst:two(.26,1.24,-.34),buik:two(.32,1.36,.18),rug:[hm.at([0,1.72,.1])],achter:[hm.at([0,1.52,.92])],hoofd:[...hh2(.16,0,.11),hm.hd(.28,.075)],mond:hh2(.64,-.04,.05),keel:hh2(.15,-.19,.05)};
+ const rg=hm.rig;[['LF',-1,rg.F,rg.G],['RF',1,rg.F,rg.G],['LH',-1,rg.P,rg.GH],['RH',1,rg.P,rg.GH]].forEach(([k,sx,f,t])=>{zones[k+'_been']=[hm.at([sx*f[0],f[1]+(alp?.08:.17),f[2]])];zones[k+'_hoef']=[hm.at([sx*t[0],.055,t[2]+(alp?.02:.07)])]});
  const weight=horseWeight(h);
  let tool=null,step=0,mist=0,streak=0,od=0,under=0,kicked=0,ph=0,kick=0,ang=.9,dragX=null,moved=0,msg='',dose=null;
  const toolBtns=[...document.querySelectorAll('[data-tool]')];
@@ -281,7 +282,7 @@ function playClinic(h,kind,done){
  const fail=t=>{mist++;streak++;msg='<b class="bad">'+t+'</b>';if(streak>=2){kick=40;kicked++;streak=0;msg+='<br><b class="bad">Au! Het paard schopt je!</b>'}};
  const finish=()=>end3(g,{mistakes:mist,od,under,kicked,steps:P.steps.length});
  const doseUI=st=>{const want=P.rate*weight/100,max=Math.max(2,Math.ceil(want*2.4));const unit=P.unit||'ml';
-  const box=document.createElement('div');box.className='dose';box.innerHTML=`<b>Dosis ${P.med}</b><span>Bijsluiter: ${String(P.rate).replace('.',',')} ${unit} per 100 kg. Dit paard weegt ongeveer ${weight} kg.</span><input type="range" id="doseR" min="0" max="${max}" step="0.5" value="${Math.round(max*Math.random()*2)/2}"><div class="row"><output id="doseO"></output><button class="btn" id="doseOk">Toedienen</button></div>`;
+  const box=document.createElement('div');box.className='dose';box.innerHTML=`<b>Dosis ${P.med}</b><span>Bijsluiter: ${String(P.rate).replace('.',',')} ${unit} per 100 kg. Dit paard weegt ongeveer ${weight} kg.</span><input type="range" id="doseR" min="0" max="${max}" step="${weight<200?.1:.5}" value="${Math.round(max*Math.random()*2)/2}"><div class="row"><output id="doseO"></output><button class="btn" id="doseOk">Toedienen</button></div>`;
   hud.appendChild(box);box.style.pointerEvents='auto';const r=$('doseR'),out=$('doseO'),sync=()=>out.textContent=String(r.value).replace('.',',')+' '+unit;r.oninput=sync;sync();dose=box;
   $('doseOk').onclick=()=>{const v=+r.value,q=v/want;box.remove();dose=null;
    if(q>1.4){od=2;mist++;msg='<b class="bad">Veel te veel! Overdosis…</b>'}else if(q>1.15){od=Math.max(od,1);mist++;msg='<b class="bad">Iets te veel gegeven.</b>'}else if(q<.85){under=1;mist++;msg='<b class="bad">Te weinig: dit werkt maar half.</b>'}else msg='<b class="ok">Precies goed gedoseerd.</b>';
@@ -302,7 +303,7 @@ function playClinic(h,kind,done){
  loopStart(g,dt=>{
   ph+=dt*.01;kick=Math.max(0,kick-dt);const cx=Math.sin(ang)*5.6,cz=Math.cos(ang)*5.6;
   R.begin({eye:[cx,2.4,cz],at:[0,1.15*sc,0],fov:.8,far:80},ENV.clinic);R.draw(room);R.blob(0,0,.7*sc,1.5*sc,.25,.01);
-  drawHorse(R,hm,M4.T(0,0,0),{gait:'halt',ph,tail:Math.sin(ph*3)*.3,kick:kick>0});
+  drawHorse(R,hm,M4.T(0,0,0),{gait:'halt',ph,tail:Math.sin(ph*3)*.3,kick:kick>0,ears:kick>0?-1:0});
   const st=P.steps[step];
   info.innerHTML=st?`Stap ${step+1} van ${P.steps.length}: ${st[2]}${msg?'<br>'+msg:''}`:msg+'<br>Klaar!';
   $('gHud').textContent=`Fouten: ${mist}${kicked?` · ${kicked}× getrapt`:''} · instrument: ${tool?TOOLS.find(t=>t[0]===tool)[1]:'geen'}`;
