@@ -18,3 +18,12 @@ Status: ok TotalTime: 5034 oud-1-normaal: LEEG SCHERM (kleur (251, 244, 228) op 
 Status: ok TotalTime: 3254 oud-2-geen-antwoord-6s: LEEG SCHERM (kleur (251, 244, 228) op 100%)
 oud-2-geen-antwoord-31s: spel in beeld (kleur (15, 15, 25) op 32%)
 oud-2-geen-antwoord-91s: spel in beeld (kleur (15, 15, 25) op 32%)
+Status: ok TotalTime: 2664 Status: ok TotalTime: 1980 oud-3-terug-na-achtergrond: spel in beeld (kleur (101, 93, 83) op 80%)
+Status: ok TotalTime: 1672 oud-4-terug-na-te-vroeg-weg: spel in beeld (kleur (101, 93, 83) op 80%)
+Status: ok TotalTime: 2824 u0_i9005      6719   976  241897668 163752 do_epoll_wait       0 S com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+oud-5-tekenproces-gestopt: spel in beeld (kleur (15, 15, 25) op 32%)
+app is weg
+Status: ok TotalTime: 1936 oud-6-lettergrootte: spel in beeld (kleur (101, 93, 83) op 80%)
+Wed Dec 23 17:24:25 UTC 2026
+--- logcat oud
+12-23 17:23:42.906  6690  6690 E chromium: [ERROR:aw_browser_terminator.cc(112)] Render process (6719) kill (OOM or update) wasn't handed by all associated webviews, killing application.
