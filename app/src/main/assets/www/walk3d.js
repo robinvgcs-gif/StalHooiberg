@@ -48,11 +48,15 @@ function openWalk(start){
  S.horses.filter(h=>h.age<1&&!isPet(h)).forEach(f=>{const m=animals.find(a=>a.h.id===f.mother);if(m)animals.push({h:f,x:m.x+(m.x>0?.9:-.9),z:m.z+.9,yaw:m.yaw,mod:buildHorse(R,f),ph:Math.random()})});
  const outside=[...S.horses.filter(isPet),...boxUsers().filter(h=>h.out===S.day&&h!==rider),...boxUsers().slice(n).filter(h=>h.out!==S.day)];
  outside.forEach((h,i)=>animals.push({h,x:-40+(i%4)*4,z:34+Math.floor(i/4)*5,yaw:i,mod:kind(h)==='alpaca'?buildAlpaca(R,h):buildHorse(R,h),ph:Math.random(),wander:true}));
- const dog=S.pets&&S.pets.hond?buildPet(R,'dog'):null,cat=S.pets&&S.pets.kat?buildPet(R,'cat'):null;
+ const dog=S.pets&&S.pets.hond?buildPet(R,'dog'):null;
+ // katten: Plato woont altijd op de hoeve
+ const F0=sz+SL/2,cats=[{n:'Plato',m:buildPet(R,'cat',true),x:1.35,z:F0+1.7,a:Math.PI,W:[[1.35,F0+1.7],[-.6,F0+4.2],[3.4,F0+4.4],[.5,F0-3]]}];
+ if(S.pets&&S.pets.kat)cats.push({n:S.pets.kat,m:buildPet(R,'cat'),x:-1.4,z:F0+1.2,a:0,W:[[-1.4,F0+1.2],[3.6,F0+2.6],[-2.6,F0+3.6],[1.2,F0-2.5]]});let cp=null;
  // labels
  B.forEach(([k,x,z,w,d,h])=>hudLabel(hud,'B'+k,`${BUILD[k].n} ${STARS(S.b[k])}`,'blabel'));
  hudLabel(hud,'Bstal',`Paardenstal ${STARS(L.stal)}`,'blabel');hudLabel(hud,'Bwei',`Weide ${STARS(L.wei)}`,'blabel');
  animals.forEach((a,i)=>hudLabel(hud,'A'+i,esc(a.h.name),'letter'));
+ cats.forEach((c,i)=>hudLabel(hud,'C'+i,esc(c.n),'letter'));
  const card=hudLabel(hud,'acard','','acard');card.style.display='none';
  // speler en besturing
  let px=0,pz=24,yaw=0,pitch=-.05,mv=[0,0],keys={},look=null,joy=null,moved=0,ph=0;
@@ -68,8 +72,13 @@ function openWalk(start){
  cv.addEventListener('pointermove',e=>{if(!look)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.006;pitch=Math.max(-.7,Math.min(.5,pitch-dy*.004));look={x:e.clientX,y:e.clientY}});
  cv.addEventListener('pointerup',e=>{const was=look;look=null;if(!was||moved>8)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=70;
   animals.forEach((a,i)=>{const d=Math.hypot(a.x-px,a.z-pz);if(d>9)return;const s=R.project([a.x,1.3,a.z]);if(!s[2])return;const dd=Math.hypot(s[0]-mx,s[1]-my);if(dd<bd){bd=dd;best=a}});
-  if(best)showCard(best);else card.style.display='none'});
+  let bc=null;cats.forEach(c=>{const d=Math.hypot(c.x-px,c.z-pz);if(d>9)return;for(const y of [.2,.72]){const s=R.project([c.x,y,c.z]),dd=Math.hypot(s[0]-mx,s[1]-my);if(s[2]&&dd<bd){bd=dd;bc=c}}});
+  if(bc)showCat(bc);else if(best)showCard(best);else card.style.display='none'});
  const kd=e=>{const k=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){keys[k]=e.type==='keydown';e.preventDefault()}};addEventListener('keydown',kd);addEventListener('keyup',kd);g.off.push(()=>{removeEventListener('keydown',kd);removeEventListener('keyup',kd)});
+ g.cat=i=>showCat(cats[i]);
+ function showCat(c){card.style.display='';card.style.pointerEvents='auto';card.innerHTML=`<b>${esc(c.n)}</b><span>${c.n==='Plato'?'De kat des huizes. Ze hoort hier voor altijd thuis.':'Stalkat, vangt de ratten in de voerkist.'}</span><div class="row"><button class="btn" id="wPet">Aaien</button><button class="btn2" id="wX">Sluiten</button></div><span id="wMsg"></span>`;
+  $('wPet').onclick=()=>{if(cp||pet)return;c.t=Math.max(c.t||0,400);const dx=px-c.x,dz=pz-c.z,l=Math.hypot(dx,dz)||1;px=c.x+dx/l*.66;pz=c.z+dz/l*.66;yaw=Math.atan2(px-c.x,pz-c.z)-.13;pitch=-.50;cp={c,t:0};$('wMsg').textContent=pick([`${c.n} begint te spinnen.`,`${c.n} geeft je een kopje.`,`${c.n} knijpt tevreden met de ogen.`,`${c.n} duwt haar kop tegen je hand.`])};
+  $('wX').onclick=()=>card.style.display='none'}
  function showCard(a){const h=a.h;card.style.display='';card.style.pointerEvents='auto';
   card.innerHTML=`<b>${esc(h.name)}</b><span>${BREEDS[h.b].n}, ${COATS[h.coat][0]}, ${h.age<1?'veulen':h.age+' jaar'}${h.pers?' · '+h.pers:''}</span><span>${happy(h)}% blij · gezondheid ${h.health}${h.sick?' · ziek':''}${h.lame?' · kreupel':''}</span><div class="row"><button class="btn" id="wPet">Aaien</button><button class="btn" id="wCar" ${S.stock.carrots<1?'disabled':''}>Wortel (${S.stock.carrots})</button><button class="btn2" id="wX">Sluiten</button></div><span id="wMsg"></span>`;
   $('wPet').onclick=()=>{if(pet)return;pitch=Math.max(pitch,.28);pet={a,t:0,kind:'pet'};h.bond=cl(h.bond+2);a.nuzzle=130;$('wMsg').textContent=pick([`${h.name} snuffelt aan je hand.`,`${h.name} brient tevreden.`,`${h.name} legt zijn hoofd tegen je schouder.`,`${h.name} spitst de oren.`])};
@@ -80,14 +89,15 @@ function openWalk(start){
  const HAND=buildHand(R),carrotM=R.mesh((()=>{const c=new Geo();c.add(gCyl(.026,.006,0,-.20,(x,y,z)=>mixc([.93,.42,.08],[.80,.32,.05],(Math.sin(y*190)*.5+.5)*.5),12));for(let i=0;i<7;i++){const a=i/7*6.28;gStrand(c,[Math.cos(a)*.008,0,Math.sin(a)*.008],[Math.cos(a)*.35,1,Math.sin(a)*.35],[Math.cos(a),0,Math.sin(a)],.13,.010,[.22,.48,.14],.5)}return c})());
  const heart=sp=>{if(!sp[2])return;const e_=document.createElement('div');e_.className='heart';e_.textContent='♥';e_.style.left=sp[0]+rnd(-20,20)+'px';e_.style.top=sp[1]+'px';hud.appendChild(e_);setTimeout(()=>e_.remove(),1500)};
  const splat=()=>{const o=document.createElement('div');o.className='splat';o.innerHTML='<i></i><i></i><i></i><i></i><i></i><b>Pfffft! De alpaca spuugt je vol in je smoel!</b>';hud.appendChild(o);setTimeout(()=>o.classList.add('fade'),2600);setTimeout(()=>o.remove(),3600);log('Je bent door de alpaca bespuugd.')};
- const dogP={x:2,z:20,a:0},catP={x:-1.5,z:sz+SL/2+1,a:0};
+ const dogP={x:2,z:20,a:0};
  loopStart(g,dt=>{
   ph+=dt*.01;
   let f=-mv[1],s=mv[0];if(keys.KeyW||keys.ArrowUp)f=1;if(keys.KeyS||keys.ArrowDown)f=-1;if(keys.KeyA)s=-1;if(keys.KeyD)s=1;if(keys.ArrowLeft)yaw+=.035*dt;if(keys.ArrowRight)yaw-=.035*dt;
   const sp=.075*dt,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
   if(!blocked(px+dx,pz))px+=dx;if(!blocked(px,pz+dz))pz+=dz;
   const bob=(Math.abs(f)+Math.abs(s))>.1?Math.sin(ph*14)*.04:0;
-  const eye=[px,1.65+bob,pz],at=[px-Math.sin(yaw)*Math.cos(pitch),1.65+bob+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch)];
+  if(cp&&(Math.abs(f)+Math.abs(s))>.3)cp=null;g.low=(g.low||0)+((cp?.98:0)-(g.low||0))*Math.min(1,.09*dt);const ey=1.65-g.low;
+  const eye=[px,ey+bob,pz],at=[px-Math.sin(yaw)*Math.cos(pitch),ey+bob+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch)];
   const ins=(Math.abs(px)<5&&Math.abs(pz-sz)<SL/2)||B.some(([k,x,z,w,d])=>Math.abs(px-x)<w/2&&Math.abs(pz-z)<d/2);g.amb=(g.amb||1)+((ins?2.7:1)-(g.amb||1))*Math.min(1,.05*dt);env.amb=g.amb;
   R.begin({eye,at,fov:1.05,far:260,shadowR:ins?14:24},env);R.draw(sky,M4.T(px,-30,pz),{unlit:1});R.draw(scene);
   animals.forEach((a,i)=>{if(a.wander){a.tm=(a.tm||0)-dt;if(a.tm<=0){a.graze=!a.graze&&Math.random()<.6;a.tm=(a.graze?240:180)+Math.random()*360;a.turn=(Math.random()-.5)*.006}a.hd=(a.hd||0)+((a.graze?.95:0)-(a.hd||0))*.03*dt;if(!a.graze){const cx=-37,cz=40,ox=a.x-cx,oz=a.z-cz;let tY=a.yaw+(a.turn||0)*dt;if(Math.abs(ox)>6.5||Math.abs(oz)>7.5){const want=Math.atan2(ox,oz);let r=((want-a.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;tY=a.yaw+Math.sign(r)*Math.min(Math.abs(r),.02*dt)}a.yaw=tY;const sp=.0118*dt*(isAlp(a)?.75:1.4)*(a.mod.sc||1);a.ph+=dt*.0118;a.x=Math.max(-46,Math.min(-28,a.x-Math.sin(a.yaw)*sp));a.z=Math.max(30,Math.min(50,a.z-Math.cos(a.yaw)*sp))}}
@@ -125,8 +135,14 @@ function openWalk(start){
   if(dog){const D=dogP,dx=px-D.x,dz=pz-D.z,L1=Math.hypot(dx,dz),far=L1>(D.go?1.7:2.9);D.go=far;const v=far?Math.min(.075,(L1-1.4)*.02+.018)*dt:0;if(L1>14){D.x=px+Math.sin(yaw)*2.4;D.z=pz+Math.cos(yaw)*2.4}
    const ty=Math.atan2(-dx,-dz);let r=((ty-D.a+Math.PI*3)%(Math.PI*2))-Math.PI;if(far||Math.abs(r)>.7)D.a+=r*Math.min(1,.10*dt);const nx=D.x-Math.sin(D.a)*v,nz=D.z-Math.cos(D.a)*v;if(!blocked(nx,D.z))D.x=nx;if(!blocked(D.x,nz))D.z=nz;D.still=far?0:(D.still||0)+dt;const g3=v>.05*dt?'canter':v>.024*dt?'trot':'walk';D.ph=(D.ph||0)+(far?v/(dog.sc*{walk:1.25,trot:1.9,canter:2.7}[g3]):dt*.002);
    if(L1<40)drawHorse(R,dog,M4.ch(M4.T(D.x,0,D.z),M4.RY(D.a)),{gait:far?g3:'halt',ph:D.ph,sit:D.still>70?1:0,tail:Math.sin(ph*(L1<4?26:9))*(L1<4?2.2:.9),ears:1,look:Math.max(-.8,Math.min(.8,r)),headUp:far?0:.22})}
-  if(cat){const D=catP,F=sz+SL/2,W=[[-1.4,F+1.2],[3.6,F+2.6],[-2.6,F+3.6],[1.2,F-2.5]];if(D.t===undefined){D.t=300;D.i=0;D.ph=0}D.t-=dt;const mvg=D.t<0;if(mvg){const w=W[D.i%4],dx=w[0]-D.x,dz=w[1]-D.z,l=Math.hypot(dx,dz);if(l<.12){D.t=420+Math.random()*500;D.i++}else{let r=((Math.atan2(-dx,-dz)-D.a+Math.PI*3)%(Math.PI*2))-Math.PI;D.a+=r*Math.min(1,.08*dt);const v=.013*dt;D.x-=Math.sin(D.a)*v;D.z-=Math.cos(D.a)*v;D.ph+=v/(cat.sc*1.25)}}else D.ph+=dt*.002;
-   const L1=Math.hypot(px-D.x,pz-D.z);let r=((Math.atan2(-(px-D.x),-(pz-D.z))-D.a+Math.PI*3)%(Math.PI*2))-Math.PI;if(L1<40)drawHorse(R,cat,M4.ch(M4.T(D.x,0,D.z),M4.RY(D.a)),{gait:mvg?'walk':'halt',ph:D.ph,sit:!mvg?1:0,tail:Math.sin(ph*3)*.7,look:L1<6&&Math.abs(r)<1.7?r*.7:Math.sin(ph*.7)*.4,ears:1})}
+  cats.forEach((D,i)=>{if(D.t===undefined){D.t=i?300:1500;D.i=i?0:1;D.ph=0}const me=cp&&cp.c===D;if(me)D.t=Math.max(D.t,260);D.t-=dt;const mvg=D.t<0,W=D.W;
+   if(mvg){const w=W[D.i%4],dx=w[0]-D.x,dz=w[1]-D.z,l=Math.hypot(dx,dz);if(l<.12){D.t=(i?420:700)+Math.random()*700;D.i++}else{let r=((Math.atan2(-dx,-dz)-D.a+Math.PI*3)%(Math.PI*2))-Math.PI;D.a+=r*Math.min(1,.08*dt);const v=.013*dt;D.x-=Math.sin(D.a)*v;D.z-=Math.cos(D.a)*v;D.ph+=v/(D.m.sc*1.25)}}else D.ph+=dt*.002;
+   const L1=Math.hypot(px-D.x,pz-D.z);let r=((Math.atan2(-(px-D.x),-(pz-D.z))-D.a+Math.PI*3)%(Math.PI*2))-Math.PI;if(me)D.a+=r*Math.min(1,.06*dt);
+   if(L1<40)drawHorse(R,D.m,M4.ch(M4.T(D.x,0,D.z),M4.RY(D.a)),{gait:mvg?'walk':'halt',ph:D.ph,sit:!mvg?1:0,tail:Math.sin(ph*3)*.7,look:me?Math.sin(ph*5)*.12:L1<6&&Math.abs(r)<1.7?r*.7:Math.sin(ph*.7)*.4,headUp:me?.12:L1<4?.10:0,ears:1});
+   place(hud.querySelector('#C'+i),R.project([D.x,.72,D.z]),L1<9&&!me)});
+  if(cp){cp.t+=dt/60;const T=cp.t,mo=cp.c.m.sitM,NM=mo.neckM;if(NM){const fw=[-Math.sin(yaw),0,-Math.cos(yaw)],rt=[Math.cos(yaw),0,-Math.sin(yaw)],sh=V3.a(eye,V3.a(V3.a(V3.k(fw,-.10),V3.k(rt,.66)),[0,-.24,0])),rest=V3.a(eye,V3.a(V3.a(V3.k(fw,.35),V3.k(rt,.30)),[0,-.34,0]));
+   const u=Math.max(0,T-.9)*.8,q=u%1,k=q<.72?q/.72:1-(q-.72)/.28,p0=mo.hd(.05,.105,-.125),p1=mo.hd(-.10,.085,-.125),P=M4.xp(NM,V3.l(p0,p1,k)),N=V3.n(M4.xd(NM,V3.n([-.72,.68,-.05]))),A=M4.xp(NM,p1),lift=q>.72?Math.sin((q-.72)/.28*Math.PI)*.05:0,io=Math.min(1,Math.max(0,(T-.4)/.5),Math.max(0,(5.6-T)/.5)),e2=io*io*(3-2*io);
+   if(T>.4)drawHand(R,HAND,V3.l(rest,V3.a(P,V3.k(N,lift+.004)),e2),N,V3.s(A,M4.xp(NM,p0)),.12,sh);if(T>1.1&&T<5&&Math.random()<.05*dt)heart(R.project(V3.a(P,[0,.12,0])))}if(T>5.6)cp=null}
   if(prec){const oy=(-(ph*(wx==='sneeuw'?40:260))%12+12)%12;R.draw(prec,M4.T(px,oy-6,pz),{unlit:1,alpha:wx==='sneeuw'?.95:.6});R.draw(prec,M4.T(px,oy+6,pz),{unlit:1,alpha:wx==='sneeuw'?.95:.6})}
   B.forEach(([k,x,z,w,d,h])=>place(hud.querySelector('#B'+k),R.project([x,h+3,z]),Math.hypot(x-px,z-pz)<35));
   place(hud.querySelector('#Bstal'),R.project([0,5.5,sz+SL/2]),Math.hypot(px,pz-(sz+SL/2))<35&&pz>sz+SL/2-1);

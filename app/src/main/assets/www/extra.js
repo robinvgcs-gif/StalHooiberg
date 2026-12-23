@@ -194,7 +194,7 @@ function dorpView(){return dorpView0()+extraDorp()}
 function fokkenView(){return fokkenView0()+(S.b.wei>=0?extraFok():'')}
 function rijdenView(){return rijdenView0()+extraRide()}
 function extraPanel(h){if(isPet(h))return '';return `<p class="note"><b>Karakter:</b> ${h.pers} — ${PERS[h.pers]||''}${h.pred?` · <b>Predicaat:</b> ${PRED[h.pred].n}`:''}${h.genes?` · <b>Genen:</b> ${geneTxt(h.genes)}`:''}</p>`}
-function petsSVG(st){if(!st.pets)return '';let s='';
+function petsSVG(st){if(!st.pets)return '';let s=`<g transform="translate(292 458)"><path d="M9 1q9 2 7 -7" stroke="#5b5046" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="0" rx="10" ry="6" fill="#f4f0e8"/><path d="M0 -6q10 0 10 6q-6 3 -10 -6Z" fill="#5b5046"/><circle cx="-9" cy="-7" r="5" fill="#f4f0e8"/><path d="M-13 -10l0 -6l4 3Z M-8 -12l4 -4l0 6Z M-9 -12q6 0 5 6q-4 0 -5 -6Z" fill="#5b5046"/></g>`;
  if(st.pets.hond)s+=`<g transform="translate(575 505)"><ellipse cx="0" cy="0" rx="16" ry="8" fill="#8a5a34"/><circle cx="16" cy="-8" r="7" fill="#8a5a34"/><path d="M19 -14l5 -6l1 8Z" fill="#5a3a20"/><rect x="-12" y="4" width="4" height="10" fill="#8a5a34"/><rect x="8" y="4" width="4" height="10" fill="#8a5a34"/><path d="M-16 -2q-10 -8 -8 -14" stroke="#8a5a34" stroke-width="3" fill="none"/><circle cx="19" cy="-9" r="1.4" fill="#111"/></g>`;
  if(st.pets.kat)s+=`<g transform="translate(250 455)"><ellipse cx="0" cy="0" rx="10" ry="6" fill="#e08a1e"/><circle cx="10" cy="-6" r="5" fill="#e08a1e"/><path d="M7 -10l1 -5l3 4Z M12 -10l2 -5l2 5Z" fill="#e08a1e"/><path d="M-10 0q-8 -6 -4 -12" stroke="#e08a1e" stroke-width="2.5" fill="none"/></g>`;
  return s}
