@@ -55,7 +55,7 @@ function play3DJump(o,done){
  const end=x+420,len=end*K;
  // decor
  const env=outdoor(R,len,{sand:mode==='spr',trackW:mode==='spr'?14:6,fence:mode==='spr',mill:mode!=='spr'});
- let extra=null;if(mode==='spr'){const e=new Geo();for(let z=0;z>-len-20;z-=26)e.add(gStand(-21,z-8,22,4,Math.PI/2,['#2f6fd1','#d33b2c','#1f9a6a'][Math.abs(z/26)%3|0]));
+ let extra=null;if(mode==='spr'){const e=new Geo();for(let z=0;z>-len-20;z-=26)e.add(gStand(-21,z-8,22,4,-Math.PI/2,['#2f6fd1','#d33b2c','#1f9a6a'][Math.abs(z/26)%3|0]));
   for(let z=10;z>-len;z-=8){const c=[RED,BLUE,[.12,.55,.35],[.95,.7,.15]][Math.abs(z/8)%4|0];e.add(gBox(.1,.9,6,c),M4.T(14.6,.8,z))}extra=R.mesh(e)}
  const om=obs.map(ob=>{const z0=-ob.x*K,w=ob.w*K,H=ob.h*HY,gg=new Geo(),rails=[];const std=(z,hh)=>{[-2,2].forEach(sx=>{gg.add(gCyl(.07,.07,0,hh+.35,(X,Y)=>Y>hh?BLUE:WHITE,10),M4.T(sx,0,z));gg.add(gBox(.3,.04,.3,[.85,.85,.85]),M4.T(sx,.02,z))})};
   const rail=(z,hh)=>rails.push({m:R.mesh(gRod([-2,0,0],[2,0,0],.06,.06,(X)=>stripes(X,RED,WHITE,.5),10)),z,y:hh});
@@ -133,7 +133,7 @@ function play3DDres(o,done){
  const letters=[['A',0,10],['K',6,20],['E',30,20],['H',54,20],['C',60,10],['M',54,0],['B',30,0],['F',6,0]];
  letters.forEach(([l,mx,my])=>{const p=W(mx,my),ox=my===0?-1.2:my===20?1.2:0,oz=mx===0?1.2:mx===60?-1.2:0;e.add(gBox(.5,.7,.5,WHITE),M4.T(p[0]+ox,.35,p[2]+oz));e.add(gCyl(.35,.25,0,.4,[.8,.3,.4],8),M4.T(p[0]+ox*2.2,0,p[2]+oz*2.2));e.add(gEll(.4,.3,.4,(X,Y,Z)=>hash3(X*20,Y*20,Z*20)>.6?[.95,.85,.3]:[.25,.55,.2],8),M4.T(p[0]+ox*2.2,.5,p[2]+oz*2.2))});
  e.add(gBox(3,2.6,2.4,[.95,.93,.88]),M4.T(0,1.3,-64.5));e.add(gBox(3.4,.2,2.8,[.2,.3,.5]),M4.T(0,2.7,-64.5));e.add(gBox(2.2,.8,.05,[.5,.75,.9]),M4.T(0,1.8,-63.28));
- e.add(gStand(20,-30,40,5,-Math.PI/2,'#7b3fb3'));
+ e.add(gStand(20,-30,40,5,Math.PI/2,'#7b3fb3'));
  for(let i=0;i<16;i++)e.add(gTree((i%2?1:-1)*(26+hash3(i,1,1)*30),-70+i*9+hash3(i,2,2)*5,1.1,i%3?0:1));
  for(let i=0;i<4;i++)e.add(gCloud(-80+i*50,55,-140,8));
  const scene=R.mesh(e),sky=R.mesh(skyDome([.3,.52,.88],[.82,.9,.97]));
@@ -212,7 +212,7 @@ function play3DDraf(o,done){
  const len=D*K+40,e=new Geo();
  e.add(gPlane(220,len+160,44,Math.round((len+160)/6),(x,z)=>x<-30?(-30-x)*.05:0,(x,y,z)=>x>-7&&x<7?mixc([.72,.55,.38],[.8,.63,.45],noise3(x*.5,0,z*.5)):mixc([.34,.58,.23],[.48,.7,.3],noise3(x*.1,0,z*.1)+(Math.floor(z/5)%2?.1:0))),M4.T(0,0,-len/2+30));
  [-7.2,7.2].forEach(fx=>e.add(gFenceLine([fx,0,20],[fx,0,-len-20],1,WHITE,1,4)));
- for(let z=0;z>-len;z-=30)e.add(gStand(14,z-15,28,6,-Math.PI/2,['#2f6fd1','#d33b2c'][Math.abs(z/30)%2|0]));
+ for(let z=0;z>-len;z-=30)e.add(gStand(14,z-15,28,6,Math.PI/2,['#2f6fd1','#d33b2c'][Math.abs(z/30)%2|0]));
  for(let i=0;i<30;i++)e.add(gTree(-14-hash3(i,1,1)*30,-i*12+10,1.2,i%3?0:1));
  const fz=-D*K-4;[-7.5,7.5].forEach(fx=>e.add(gCyl(.15,.15,0,5,RED,8),M4.T(fx,0,fz)));e.add(gBox(15.4,1,.25,WHITE),M4.T(0,4.6,fz));e.add(gBox(14,.04,.5,WHITE),M4.T(0,.03,fz));
  for(let i=0;i<4;i++)e.add(gCloud(-90+i*60,55,-len-60,8));

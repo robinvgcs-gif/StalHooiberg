@@ -162,7 +162,7 @@ function play3DLap(h,title,done){
  if(!R){done();return}
  const g={run:true,off:[],done:()=>done(),R};GM=g;$('gQuit').textContent='Verder';$('gQuit').onclick=()=>end3(g,{});
  const e=new Geo();e.add(gPlane(120,120,24,24,null,(x,y,z)=>Math.hypot(x,z)<24?mixc([.84,.72,.5],[.9,.8,.6],noise3(x*.4,0,z*.4)):mixc([.34,.58,.23],[.48,.7,.3],noise3(x*.1,0,z*.1))));
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2;e.add(gStand(Math.cos(a)*31,Math.sin(a)*31,20,6,-a-Math.PI/2,['#d33b2c','#2f6fd1','#f0b93a','#1f9a6a'][i%4]))}
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;e.add(gStand(Math.cos(a)*31,Math.sin(a)*31,20,6,Math.PI/2-a,['#d33b2c','#2f6fd1','#f0b93a','#1f9a6a'][i%4]))}
  for(let i=0;i<36;i++){const a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;e.add(gRod([Math.cos(a)*24,.9,Math.sin(a)*24],[Math.cos(b)*24,.9,Math.sin(b)*24],.06,.06,WHITE,6))}
  for(let i=0;i<5;i++)e.add(gCloud(-60+i*30,45,-80,6));
  const scene=R.mesh(e),sky=R.mesh(skyDome([.3,.52,.88],[.82,.9,.97])),hm=buildHorse(R,h),rid=buildRider(R,'#1b2a4a'),rib=R.mesh((()=>{const g=new Geo(),b=[.12,.22,.70],o=[.88,.42,.08];for(let i=0;i<16;i++){const a=i/16*6.283;g.add(gEll(.012,.022,.03,i%2?b:o,6),M4.ch(M4.RX(a),M4.T(0,.055,0)))}g.add(gEll(.014,.042,.042,[.95,.82,.30],12));[-1,1].forEach(s=>g.add(gBox(.006,.20,.034,s>0?b:o),M4.ch(M4.T(0,-.13,s*.022),M4.RX(s*-.14))));return g})());
