@@ -1,7 +1,7 @@
 from bake import *
 R3=lambda b:base64.b64encode(b).decode()
 out='/* Stal de Hooiberg — hond, kat, publiek en auto */\n'
-for nm,lo,hi,hx in (('dog',(0,-.02,-1.46),(.36,2.12,.86),.25),('cat',(0,-.02,-1.16),(.32,1.82,.88),.25)):
+for nm,lo,hi,hx in (('dog',(0,-.02,-1.46),(.36,2.12,.86),.25),):
     L=lib(nm+'.h',nm,True);v,t=surf(L,lo,hi,.0085);t=keepbig(v,t);v,t=weld(v,t);y=1.6 if nm=='dog' else 1.4
     im=lambda v:1+((v[:,1]>y)&(v[:,2]<-.7))*8.+(v[:,1]<.14)*2
     o=[pack(*simp(L,v,t,n,im)) for n in (7000,1500)];out+='const %s_MESH={hi:%s,\nlo:%s};\n'%(nm.upper(),*o)
@@ -18,3 +18,4 @@ for q,(lo,hi) in enumerate((((0,-.46,-.72),(.32,.98,.20)),((0,-.01,-.46),(.34,1.
 out+='const SPEC_MESH=[%s];\n'%',\n'.join(S)
 out+='const CAR_MESH=%s;\n'%lab('car.h','car','',(0,-.02,-2.25),(1.2,1.66,2.25),.016,(5200,),lambda v:np.ones(len(v)))[0]
 open('/home/claude/stal/horsemesh3.js','w').write(out);print(len(out))
+import mkcat  # de kat apart
