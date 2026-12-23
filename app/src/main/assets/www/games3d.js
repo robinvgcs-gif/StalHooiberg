@@ -115,8 +115,8 @@ function play3DDres(o,done){
  if(!R)return playDres(o,done);
  const g={run:true,off:[],done,R};GM=g;$('gQuit').onclick=()=>end3(g,{quit:true});
  const wp=[[0,10],[30,10,'Halt','Bij X: halt en groeten'],[58,10,'Draf','Bij C: aandraven, rechterhand'],[54,1.5],[30,1.5,'Galop','Bij B: aangaloperen'],[6,1.5],[1.5,6],[1.5,14],[6,18.5,'Draf','Bij K: overgang naar draf'],[30,18.5,'Stap','Bij E: middenstap'],[54,18.5,'Draf','Bij H: aandraven'],[58.5,14],[58.5,6],[54,1.5,'Galop','Bij M: aangaloperen'],[30,1.5],[6,1.5,'Draf','Bij F: overgang naar draf'],[1.5,10],[30,10,'Halt','Bij X: halt en groeten']];
- const speed=[8,8.4,9,9.6][k];let t=0,segs=[],tt=1.2;
- for(let i=1;i<wp.length;i++){const a=wp[i-1],b=wp[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push({a,b,t0:tt,t1:tt+len/speed});tt+=len/speed;if(b[2]==='Halt')tt+=1.4}
+ const vG={Draf:[5.6,6,6.4,6.8][k],Stap:3.1,Galop:[7.6,8,8.5,9][k],Halt:5};let t=0,segs=[],tt=1.2,gNow='Draf';
+ for(let i=1;i<wp.length;i++){const a=wp[i-1],b=wp[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);const dur=len/vG[gNow];segs.push({a,b,t0:tt,t1:tt+dur});tt+=dur;if(b[2])gNow=b[2]==='Halt'?'Draf':b[2];if(b[2]==='Halt')tt+=1.4}
  const cues=[];segs.forEach(s=>{if(s.b[2])cues.push({gait:s.b[2],txt:s.b[3],at:s.t1,score:null})});
  const total=tt+1.5;let cur='Draf',fb='',fbT=0;
  const press=gt=>{if(!g.run)return;const c=cues.find(c=>c.score===null&&t>c.at-1.1);if(!c){fb='Te vroeg!';fbT=1;return}
@@ -146,7 +146,7 @@ function play3DDres(o,done){
   cues.forEach(c=>{if(c.score===null&&t>c.at+.6){c.score=2;fb='Gemist (2)';fbT=1.4;cur=c.gait}});
   const P=pos(),hp=W(P.p[0],P.p[1]),dir=[P.d[1],-P.d[0]];const ty=Math.atan2(-dir[0],-dir[1]);
   let dy=ty-yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;yaw+=dy*Math.min(1,.15*dt);
-  const gait=!P.mv?'halt':{Stap:'walk',Draf:'trot',Galop:'canter',Halt:'halt'}[cur];ph+=dt*(gait==='walk'?.018:gait==='trot'?.03:gait==='canter'?.034:.01);
+  const gait=!P.mv?'halt':{Stap:'walk',Draf:'trot',Galop:'canter',Halt:'halt'}[cur];{const go=g.lp?Math.hypot(hp[0]-g.lp[0],hp[2]-g.lp[2]):0;g.lp=hp;ph+=gait==='halt'?dt*.01:Math.min(.06,go/({walk:1.75,trot:3.1,canter:3.9}[gait]*(hm.sc||1)))}
   camLerp(C,[Math.min(-9,hp[0]-9.5),4.6,hp[2]+6.5],[hp[0]*.85,1.1,hp[2]-1],.06);
   R.begin({eye:C.eye,at:C.at,fov:.8,far:300},ENV.day);R.draw(sky,M4.T(0,-30,-30),{unlit:1});R.draw(scene);
   R.blob(hp[0],hp[2],.8,1.5);const bm=drawHorse(R,hm,M4.ch(M4.T(hp[0],0,hp[2]),M4.RY(yaw)),{gait,ph});R.draw(rid,bm);
