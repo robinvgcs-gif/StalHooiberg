@@ -1,11 +1,12 @@
 #!/bin/bash
 export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin
-mkdir -p uit; pip install -q pillow; P=nl.hooiberg.stal; exec > >(tee uit/log.txt) 2>&1
+mkdir -p uit; adb(){ timeout 60 adb "$@"; }; adb(){ timeout 60 $ANDROID_HOME/platform-tools/adb "$@"; }; pip install -q pillow; P=nl.hooiberg.stal; exec > uit/log.txt 2>&1
+stuur(){ git add -f uit; git commit -qm 'uitslag [skip ci]'; git push -q; }
 IMG="system-images;android-34;google_apis;x86_64"
-yes | sdkmanager "$IMG" emulator platform-tools >/dev/null
+date; timeout 400 bash -c 'yes | sdkmanager "system-images;android-34;google_apis;x86_64" emulator platform-tools' | tail -2; date; stuur; true || yes | sdkmanager "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_5 >/dev/null
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >/dev/null 2>&1 &
-adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >uit/emu.txt 2>&1 </dev/null &
+adb wait-for-device; for i in $(seq 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15; date; adb shell getprop sys.boot_completed; tail -5 uit/emu.txt; stuur
 adb root; sleep 5; adb wait-for-device; adb shell settings put global hide_error_dialogs 1
 adb shell dumpsys webviewupdate | grep -i "current webview"
 kijk(){ adb exec-out screencap -p > uit/$1.png; python3 - $1 <<'PY'
@@ -31,5 +32,6 @@ for v in oud nieuw; do
  adb shell pidof $P || echo "app is weg"
  # lettergrootte wijzigen terwijl app open is
  adb shell am force-stop $P; open; sleep 12; adb shell settings put system font_scale 1.3; sleep 12; kijk $v-6-lettergrootte; adb shell settings put system font_scale 1.0
- echo "--- logcat $v"; adb logcat -d | grep -i "chromium.*CONSOLE\|FATAL\|Render process\|AndroidRuntime: .*hooiberg" | tail -15 | cut -c1-220
+ date; echo "--- logcat $v"; adb logcat -d | grep -i "chromium.*CONSOLE\|FATAL\|Render process\|AndroidRuntime: .*hooiberg" | tail -15 | cut -c1-220; stuur
 done
+pkill -f qemu; pkill -f emulator; $ANDROID_HOME/platform-tools/adb kill-server

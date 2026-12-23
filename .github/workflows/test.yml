@@ -17,6 +17,5 @@ jobs:
           GITHUB_RUN_NUMBER=19 ./gradlew assembleDebug -q
           cp app/build/outputs/apk/debug/app-debug.apk nieuw.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          test/run.sh || true
           git config user.name test; git config user.email test@example.com
-          git add -f uit; git commit -qm "uitslag [skip ci]"; git push -q
+          timeout 1500 test/run.sh || true
