@@ -6,9 +6,10 @@
 <title>Stal de Hooiberg</title>
 <meta name="claude:search" content="Een uitgebreide paardenstal-simulatie in de browser met 3D-rijspellen en een 3D-dierenkliniek: je knapt een vervallen hoeve op tot een luxe manege met stal, weide, rijhal, gastenverblijf, kantine, kliniek, crossterrein, drafbaan en koetshuis, elk in vijf niveaus. Je verzorgt en traint tientallen paardenrassen (en een eenhoorn), fokt veulens met afstamming en inteelt, beheert geld, personeel en pensionpaarden, en rijdt zelf dressuur, springen, cross-country, mennen en draven. Getekende paarden en een zonnig erf; lijkt op klassieke paardenstal-spellen voor de pc.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--red:light-dark(#a8332a,#8a2a22);--hay:#f0b93a;--wood:light-dark(#7a4d2c,#4a2f1c);--plank:light-dark(#8e5c36,#563822);--straw:light-dark(#f6e3a8,#3a301a);--bg:light-dark(#fbf4e4,#17120c);--card:light-dark(#fffaf0,#241b12);--ink:light-dark(#2a1d12,#f5ead6);--mute:light-dark(#6e5a46,#bba88f);--grass:light-dark(#3f7d2c,#7cc35a);--line:light-dark(#e6d6b6,#3a2c1d)}
+@supports not (color:light-dark(#fff,#000)){:root{--red:#a8332a;--hay:#f0b93a;--wood:#7a4d2c;--plank:#8e5c36;--straw:#f6e3a8;--bg:#fbf4e4;--card:#fffaf0;--ink:#2a1d12;--mute:#6e5a46;--grass:#3f7d2c;--line:#e6d6b6}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}

@@ -6,15 +6,25 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
@@ -22,6 +32,7 @@ import androidx.webkit.WebViewAssetLoader;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,9 +46,15 @@ public class MainActivity extends Activity {
     private static final String RELEASES =
             "https://api.github.com/repos/robinvgcs-gif/StalHooiberg/releases/latest";
     private WebView web;
+    private FrameLayout root;
+    private TextView panel;
+    private String lastError;
+    private int crashes = 0;
+    private boolean resumed = false;
+    private volatile boolean ready = false;
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean busy = false;
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -45,10 +62,24 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(Color.parseColor("#7A1F17"));
         w.setNavigationBarColor(Color.parseColor("#4A2F1C"));
 
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#FBF4E4"));
+        setContentView(root);
+        // Altijd vers laden: je voortgang staat in de opslag van het spel. Een bewaarde
+        // WebView-toestand terugzetten kan mislukken en laat dan een leeg scherm achter.
+        startGame(false);
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private void startGame(boolean offline) {
+        ready = false;
+        panel = null;
+        root.removeAllViews();
+        if (web != null) web.destroy();
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#FBF4E4"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        setContentView(web);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -61,19 +92,81 @@ public class MainActivity extends Activity {
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                if (!ready && m.messageLevel() == ConsoleMessage.MessageLevel.ERROR)
+                    lastError = m.message() + " (" + m.lineNumber() + ")";
+                return false;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return loader.shouldInterceptRequest(request.getUrl());
+                Uri u = request.getUrl();
+                if (offline && !"appassets.androidplatform.net".equals(u.getHost()))
+                    return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                return loader.shouldInterceptRequest(u);
+            }
+
+            // Het tekenproces is gestopt (meestal te weinig geheugen): opnieuw beginnen in de lichte stand.
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view != web) return true;
+                crashes++;
+                root.removeAllViews();
+                web.destroy();
+                web = null;
+                lastError = "Te weinig geheugen";
+                if (crashes > 3) showPanel(); else startGame(offline);
+                return true;
             }
         });
+        web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html" + (crashes > 0 ? "#laag" : ""));
+        final WebView mine = web;
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (ready || web != mine || isFinishing()) return;
+                if (!resumed) { ui.postDelayed(this, 5000); return; }
+                if (!offline) startGame(true); else showPanel();
+            }
+        }, 12000);
+    }
 
-        if (saved != null) web.restoreState(saved);
-        else web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
+    /** Noodscherm buiten de WebView om, zodat je nooit vastzit in een leeg scherm. */
+    private void showPanel() {
+        root.removeAllViews();
+        if (web != null) { web.destroy(); web = null; }
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(60, 60, 60, 60);
+        panel = new TextView(this);
+        panel.setTextColor(Color.parseColor("#2A1D12"));
+        panel.setTextSize(17);
+        panel.setGravity(Gravity.CENTER);
+        panel.setText("Het spel wil niet starten. Je voortgang is niet weg.\n\n"
+                + (lastError == null ? "" : "Melding: " + lastError + "\n\n")
+                + "Versie " + BuildConfig.VERSION_CODE);
+        l.addView(panel);
+        Button again = new Button(this);
+        again.setText("Opnieuw proberen");
+        again.setOnClickListener(v -> { crashes = Math.min(crashes, 1); startGame(false); });
+        l.addView(again);
+        Button upd = new Button(this);
+        upd.setText("Nieuwe versie zoeken");
+        upd.setOnClickListener(v -> new Bridge().checkUpdate(true));
+        l.addView(upd);
+        root.addView(l, new FrameLayout.LayoutParams(-1, -1));
     }
 
     /** Wordt vanuit het spel aangeroepen als window.Android. */
     public class Bridge {
+        /** Het spel staat in beeld. */
+        @JavascriptInterface
+        public void ready() { ready = true; }
+
         @JavascriptInterface
         public int version() { return BuildConfig.VERSION_CODE; }
 
@@ -87,7 +180,10 @@ public class MainActivity extends Activity {
 
     private void say(String msg) {
         final String js = "window.onUpdateStatus&&window.onUpdateStatus(" + JSONObject.quote(msg) + ")";
-        runOnUiThread(() -> web.evaluateJavascript(js, null));
+        runOnUiThread(() -> {
+            if (panel != null) panel.setText(msg.startsWith("UPDATE:") ? "Er is een nieuwe versie." : msg);
+            else if (web != null) web.evaluateJavascript(js, null);
+        });
     }
 
     private HttpURLConnection open(String url) throws Exception {
@@ -166,20 +262,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        web.saveState(out);
+    protected void onPause() { super.onPause(); resumed = false; if (web != null) web.onPause(); }
+
+    @Override
+    protected void onResume() { super.onResume(); resumed = true; if (web != null) web.onResume(); }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        if (web != null) { root.removeAllViews(); web.destroy(); web = null; }
+        super.onDestroy();
     }
-
-    @Override
-    protected void onPause() { super.onPause(); web.onPause(); }
-
-    @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
 
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
+        if (web == null || !ready) { finish(); return; }
         web.evaluateJavascript("(window.androidBack&&window.androidBack())?'1':'0'", v -> {
             if (v == null || !v.contains("1")) finish();
         });

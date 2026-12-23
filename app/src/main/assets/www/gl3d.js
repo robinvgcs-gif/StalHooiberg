@@ -56,9 +56,11 @@ function gRod(a,b,r0,r1,c,seg=10){const d=V3.s(b,a),L=Math.hypot(...d),u=V3.n(d)
  return new Geo().add(g,m)}
 
 /* ---------- renderer ---------- */
-let GFX='hoog';try{GFX=localStorage.getItem('hooiberg-gfx')||'hoog'}catch(e){}
+let GFX='hoog';try{if(location.hash==='#laag')localStorage.setItem('hooiberg-gfx','laag');GFX=localStorage.getItem('hooiberg-gfx')||'hoog'}catch(e){}
 function Renderer3D(cv){
  const gl=cv.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)return null;
+ // telefoon heeft te weinig grafisch geheugen: netjes terug naar het spel, voortaan in de lichte stand
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(typeof GM==='undefined'||!GM||!GM.run||!GM.R||GM.R.gl!==gl)return;GFX='laag';try{localStorage.setItem('hooiberg-gfx','laag')}catch(x){}const q=document.getElementById('gQuit');q&&q.click();const b=document.getElementById('gfx');if(b)b.textContent='3D: snel (oudere telefoon)';typeof toast==='function'&&toast('Je telefoon had te weinig geheugen voor 3D. De snelle stand staat nu aan.')});
  const hp=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT),P=hp&&hp.precision>0?'precision highp float;':'precision mediump float;';
  const vs=`attribute vec3 p,n,c;uniform mat4 VP,Mo;varying vec3 vN,vC,vW;void main(){vec4 w=Mo*vec4(p,1.);vW=w.xyz;vN=mat3(Mo)*n;vC=c;gl_Position=VP*w;}`;
  const COM=`uniform vec3 L,sky,gnd,fogC,eye;uniform float fogN,fogF,shadowOn,detail,sunI,smT,amb;uniform mat4 LVP;uniform sampler2D SM;
