@@ -10,3 +10,11 @@ WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 INFO         | Boot completed in 40282 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+restarting adbd as root
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+Success
+Status: ok TotalTime: 5034 oud-1-normaal: LEEG SCHERM (kleur (251, 244, 228) op 100%)
+Status: ok TotalTime: 3254 oud-2-geen-antwoord-6s: LEEG SCHERM (kleur (251, 244, 228) op 100%)
+oud-2-geen-antwoord-31s: spel in beeld (kleur (15, 15, 25) op 32%)
+oud-2-geen-antwoord-91s: spel in beeld (kleur (15, 15, 25) op 32%)
