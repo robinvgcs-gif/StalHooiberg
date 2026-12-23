@@ -548,3 +548,5 @@ function start(data){
 }
 window.claude?.hot?.snapshot(()=>S||{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+// de app weet hiermee dat het spel echt in beeld staat
+requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.Android?.ready?.()}catch(e){}}));
