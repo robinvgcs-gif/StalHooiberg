@@ -1,3 +1,12 @@
 Wed Dec 23 17:18:24 UTC 2026
 yes: standard output: Broken pipe
 Wed Dec 23 17:18:59 UTC 2026
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+Wed Dec 23 17:19:57 UTC 2026
+1
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 40282 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
