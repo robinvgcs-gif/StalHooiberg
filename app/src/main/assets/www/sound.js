@@ -71,16 +71,18 @@ const SND=(()=>{
  const wheels=()=>{const d=noise(3.3,.8,[[120,130,1],[480,420,.35],[1700,1500,.12]],[9,.3]);for(let k=0;k<26;k++){const h=hit(.05,[[R(300,900),.01,1]],.6,1300,.006),o=R(0,3.1)*SR|0,g=R(.05,.3);for(let i=0;i<h.length;i++)d[o+i]+=h[i]*g}return norm(loopy(d,.25),.8)};
  const good=()=>{const n=.5*SR|0,d=new Float32Array(n);[[880,0],[1320,.09]].forEach(([f,s])=>{for(let i=s*SR|0;i<n;i++){const t=i/SR-s;d[i]+=(Math.sin(TAU*f*t)+.3*Math.sin(TAU*2*f*t))*Math.exp(-t/.11)}});return edge(norm(d),.002,.03)};
  const bad=()=>voice({dur:.26,f0:[[0,230],[.26,165]],amp:[[0,0],[.02,1],[.26,0]],tilt:900,form:[[420,300,1],[900,500,.3]]});
- const MAKE={whinny,nicker,snort,blow,squeal,bark,pant,meow,trill,purr,hum,spit,splat,bray,howl,rooster,applause,cheer:()=>crowd('yeah',30),ooh:()=>crowd('ooh',24),murmur,clop,thud,step,knock,kick,splash,crunch,bell,bird,cricket,wind,rain,thunder,hose,brush,squish,wheels,good,bad};
- const VAR={whinny:2,nicker:2,bark:3,meow:3,bird:5,clop:3,thud:3,step:3,hum:2,brush:2},LOUD={thud:.6,clop:.42,step:.13,bird:.16,cricket:.05,wind:.10,rain:.26,hose:.3,brush:.3,squish:.35,murmur:.22,applause:.75,cheer:.7,ooh:.6,whinny:.8,nicker:.8,snort:.5,blow:.35,bark:.8,pant:.16,meow:.6,trill:.5,purr:.85,hum:.55,bray:.8,howl:.4,rooster:.45,wheels:.2,bell:.3,good:.16,bad:.2,crunch:.5,knock:.7,kick:.9,splash:.6,spit:.6,splat:.7,squeal:.6,thunder:.8};
+ // het echte spinnen van Plato (platopurr.js); ontbreekt dat bestand, dan het nagemaakte
+ const plato=()=>{if(typeof PLATO_PURR==='undefined')return purr();const s=atob(PLATO_PURR),d=new Float32Array(s.length);for(let i=0;i<d.length;i++){const c=s.charCodeAt(i)/127.5-1;d[i]=Math.sign(c)*(Math.pow(256,Math.abs(c))-1)/255}d.sr=11025;return d};
+ const MAKE={plato,whinny,nicker,snort,blow,squeal,bark,pant,meow,trill,purr,hum,spit,splat,bray,howl,rooster,applause,cheer:()=>crowd('yeah',30),ooh:()=>crowd('ooh',24),murmur,clop,thud,step,knock,kick,splash,crunch,bell,bird,cricket,wind,rain,thunder,hose,brush,squish,wheels,good,bad};
+ const VAR={whinny:2,nicker:2,bark:3,meow:3,bird:5,clop:3,thud:3,step:3,hum:2,brush:2},LOUD={thud:.6,clop:.42,step:.13,bird:.16,cricket:.05,wind:.10,rain:.26,hose:.3,brush:.3,squish:.35,murmur:.22,applause:.75,cheer:.7,ooh:.6,whinny:.8,nicker:.8,snort:.5,blow:.35,bark:.8,pant:.16,meow:.6,trill:.5,purr:.85,plato:.85,hum:.55,bray:.8,howl:.4,rooster:.45,wheels:.2,bell:.3,good:.16,bad:.2,crunch:.5,knock:.7,kick:.9,splash:.6,spit:.6,splat:.7,squeal:.6,thunder:.8};
  // ---- afspelen ----
  let C=null,out=null,on=true;const B={},LP={},TM={},E={x:0,z:0,yaw:0,on:0};try{on=localStorage.getItem('hooiberg-geluid')!=='uit'}catch(e){}
- const buf=(k,i)=>{const id=k+i;if(!B[id]){const d=MAKE[k](),b=C.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);B[id]=b}return B[id]};
+ const buf=(k,i)=>{const id=k+i;if(!B[id]){const d=MAKE[k](),b=C.createBuffer(1,d.length,d.sr||SR);b.getChannelData(0).set(d);B[id]=b}return B[id]};
  const Q=[];function warm(){if(!C)return;const q=Q.shift();if(!q)return;try{buf(q[0],q[1])}catch(e){}setTimeout(warm,45)}
  function unlock(){if(!on)return;try{if(!C){const K=window.AudioContext||window.webkitAudioContext;if(!K)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
    C=new K();const c=C.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.attack.value=.004;c.release.value=.2;out=C.createGain();out.gain.value=1.15;out.connect(c);c.connect(C.destination);
    const s=C.createBufferSource();s.buffer=C.createBuffer(1,1,SR);s.connect(C.destination);s.start();
-   ['thud0','step0','nicker0','clop0','bark0','snort0','purr0','meow0','trill0','applause0','whinny0','thud1','thud2','clop1','clop2','step1','step2','bark1','cheer0','ooh0','bird0','bird1','bird2','wind0','murmur0','knock0','bell0','whinny1','nicker1','bark2','meow1','hum0'].forEach(x=>Q.push([x.slice(0,-1),+x.slice(-1)]));setTimeout(warm,30)}
+   ['thud0','step0','nicker0','clop0','bark0','snort0','plato0','purr0','meow0','trill0','applause0','whinny0','thud1','thud2','clop1','clop2','step1','step2','bark1','cheer0','ooh0','bird0','bird1','bird2','wind0','murmur0','knock0','bell0','whinny1','nicker1','bark2','meow1','hum0'].forEach(x=>Q.push([x.slice(0,-1),+x.slice(-1)]));setTimeout(warm,30)}
   if(C.state!=='running'&&!document.hidden)C.resume()}catch(e){}}
  ['pointerdown','pointerup','touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,true));
  document.addEventListener('visibilitychange',()=>{if(!C)return;try{document.hidden?C.suspend():on&&C.resume()}catch(e){}});

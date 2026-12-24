@@ -194,7 +194,7 @@ function openWalk(start){
     if(t0>.4&&t0<t1){const hp=V3.l(rest,V3.a(P,V3.k(N,lift+(bel?.012:.004))),e2),wr=V3.s(hp,V3.k(V3.n(fd),bel?.10:0)),dv=V3.s(sh,wr),dl=Math.hypot(...dv),s2=bel&&dl>.50?V3.a(wr,V3.k(dv,.50/dl)):sh;drawHand(R,HAND,hp,N,fd,.12,s2)}if(t0>1.1&&t0<t1-.4&&Math.random()<.05*dt)heart(R.project(V3.a(P,[0,.12,0])))}
    if(c.m.krM){g.purr=1;if(T>7&&!cp.g){cp.g=1;say(pick(['Plato spint en trappelt met haar pootjes.','Ons prinsesje ligt te genieten.','Plato rekt zich lekker uit. Niet stoppen!']))}}if(T>end)cp=null}
   // spinnen zolang je aait, en nog even daarna als je dichtbij blijft
-  {if(cp){cp.c.pu=6;if(!cp.s1){cp.s1=1;SND.play(cp.c.kt>0?'trill':pick(['trill','meow']))}if(cp.t>.9)SND.loop('purr',1)}else cats.forEach(c=>{if(c.pu>0||c.kt>60){c.pu=(c.pu||0)-dt/60;const l=Math.hypot(c.x-px,c.z-pz);if(l<4)SND.loop('purr',.75*(1-l/4))}})}
+  {if(cp){cp.c.pu=6;if(!cp.s1){cp.s1=1;SND.play(cp.c.kt>0?'trill':pick(['trill','meow']))}if(cp.t>.9)SND.loop(cp.c.n==='Plato'?'plato':'purr',1)}else cats.forEach(c=>{if(c.pu>0||c.kt>60){c.pu=(c.pu||0)-dt/60;const l=Math.hypot(c.x-px,c.z-pz);if(l<4)SND.loop(c.n==='Plato'?'plato':'purr',.75*(1-l/4))}})}
   sounds(dt,ins,(Math.abs(f)+Math.abs(s))>.1||g.step);
   if(prec){const oy=(-(ph*(wx==='sneeuw'?40:260))%12+12)%12;R.draw(prec,M4.T(px,oy-6,pz),{unlit:1,alpha:wx==='sneeuw'?.95:.6});R.draw(prec,M4.T(px,oy+6,pz),{unlit:1,alpha:wx==='sneeuw'?.95:.6})}
   B.forEach(([k,x,z,w,d,h])=>place(hud.querySelector('#B'+k),R.project([x,h+3,z]),Math.hypot(x-px,z-pz)<35));

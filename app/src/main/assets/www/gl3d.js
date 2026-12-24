@@ -142,7 +142,7 @@ float NR;float N3(vec3 p){return NR>.5?n3(p):.5;}
   mesh(g){const pt=splitGeo(g);const b=a=>{const x=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,x);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return x};return {p:b(g.p),n:b(g.n),c:b(g.c),k:g.p.length/3,pt,sky:!!g.sky,gl:g.gl&&g.gl.p.length?R.mesh(g.gl):null,cr:g.cr&&typeof crowdMesh==='function'?crowdMesh(R,g.cr):null}},
   begin(cam,e){const now=performance.now(),ft=now-(R.lt||now);R.lt=now;if(ft>0&&ft<400){R.av=(R.av||20)*.96+ft*.04;R.fn=(R.fn||0)+1;if(R.fn>90&&R.av>27&&(R.qs||1)>.5){R.qs=(R.qs||1)*.82;R.fn=0}} // te traag? dan iets minder beeldpunten
    const dpr=Math.max(.75,Math.min(GFX==='laag'?1.25:2,devicePixelRatio||1)*(R.qs||1));W=cv.clientWidth;Hh=cv.clientHeight;const w=Math.round(W*dpr),h=Math.round(Hh*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
-   env=e;Q=[];frameOn=true;VP=M4.mul(M4.persp(cam.fov||.9,W/Hh,.1,cam.far||400),M4.look(cam.eye,cam.at));R.eye=cam.eye;
+   env=e;Q=[];frameOn=true;VP=M4.mul(M4.persp(cam.fov||.9,W/Hh,.1,cam.far||400),M4.look(cam.eye,cam.at));R.eye=cam.eye;R.pix=2*Math.tan((cam.fov||.9)/2)/Math.max(1,cv.height);
    const r=cam.shadowR||28,Ld=V3.n(e.L),t=2*r/SMS,c=[Math.round(cam.at[0]/t)*t,0,Math.round(cam.at[2]/t)*t];
    LVP=M4.mul(ortho(r,1,160),M4.look(V3.a(c,V3.k(Ld,80)),c,Math.abs(Ld[1])>.99?[0,0,1]:[0,1,0]))},
   skins:[],skin(d){d.skin=true;Q.push(d)},

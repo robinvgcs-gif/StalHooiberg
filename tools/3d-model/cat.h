@@ -7,11 +7,11 @@ static F cathead(V q,V HP){V d=(q-HP)*(1/1.14f);V p{fabsf(d.x),dot(d,cHF),dot(d,
  h=smin(h,ell(p,{0,-.100,.115},{.095,.062,.100}),.06f);            // kaak
  h=smin(h,ell(p,{0,.000,.150},{.092,.085,.090},.40f),.07f);        // voorhoofd en neusrug
  h=smin(h,ell(p,{0,-.050,.212},{.036,.046,.064},.45f),.05f);
- h=smin(h,ell(p,{.031,-.099,.215},{.046,.039,.049}),.028f);        // snorkussens
- h=smin(h,ell(p,{0,-.136,.186},{.040,.028,.045}),.026f);           // kin
- h=smin(h,ell(p,{0,-.070,.266},{.021,.014,.012}),.010f);           // neus
- h=smax(h,-ell(p,{0,-.104,.274},{.0035,.022,.016}),.006f);         // groefje onder de neus
- {V e=p-V{.080,.012,.210};F c=cosf(.30f),s=sinf(.30f);V r{c*e.x+s*e.y,-s*e.x+c*e.y,e.z};h=smax(h,-ell(r,{0,0,0},{.0300,.0255,.055},0,-.55f),.010f);} // amandelvormige oogopening
+ h=smin(h,ell(p,{.034,-.104,.212},{.050,.038,.050}),.030f);        // snorkussens
+ h=smin(h,ell(p,{0,-.142,.186},{.040,.027,.046}),.026f);           // kin
+ h=smin(h,ell(p,{0,-.077,.264},{.027,.017,.014}),.012f);           // neus
+ h=smax(h,-ell(p,{0,-.110,.270},{.0035,.014,.012}),.006f);         // groefje onder de neus
+ {V e=p-V{.080,.012,.210};F c=cosf(.30f),s=sinf(.30f);V r{c*e.x+s*e.y,-s*e.x+c*e.y,e.z};h=smax(h,-ell(r,{0,0,0},{.0292,.0245,.055},0,-.55f),.010f);} // amandelvormige oogopening
  return h*1.14f;}
 static F cpaw(V p,F x,F z){ // rond pootje met vier teentjes; z = voorkant
  F d=ell(p,{x,.052,z+.075},{.062,.052,.078});for(int i=0;i<4;i++){F o=(i-1.5f)*.030f;d=smin(d,ell(p,{x+o,.036,z+.030f+fabsf(o)*.35f},{.021,.034,.034}),.012f);}
@@ -32,7 +32,7 @@ static F cats(V p){static bool init=false;static Tube bo,fl;const V HP{0,1.200f,
   bo=mk({{0,.10,.33,.23,.27,.22,0},{0,.32,.32,.285,.335,.26,0},{0,.57,.27,.280,.345,.27,0},{0,.79,.17,.255,.315,.26,0},{0,.94,.04,.232,.245,.25,0},{0,1.03,-.09,.210,.170,.235,0},{0,1.11,-.18,.175,.14,.18,0}},5);
   fl=mk({{.085,.84,-.10,.08,.11,.11,0},{.115,.66,-.13,.082,.10,.11,0},{.108,.46,-.165,.066,.072,.074,0},{.096,.28,-.185,.056,.059,.059,0},{.090,.16,-.19,.053,.053,.054,0},{.088,.07,-.205,.055,.052,.052,0}},4);init=true;}
  V q{fabsf(p.x),p.y,p.z};F d=tube(bo,q);
- d=smin(d,ell(q,{0,.80,-.15},{.18,.25,.19},-.15f),.10f);                // borst
+ d=smin(d,ell(q,{0,.76,-.14},{.215,.29,.20},-.15f),.10f);                // borst
  d=smin(d,ell(q,{.205,.27,.22},{.115,.25,.29},.30f),.07f);              // dijen
  d=smin(d,ell(q,{.245,.055,.06},{.060,.052,.17}),.035f);d=smin(d,cpaw(q,.245f,-.135f),.03f);
  d=smin(d,tube(fl,q),.06f);d=smin(d,cpaw(q,.088f,-.325f),.03f);
