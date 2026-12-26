@@ -73,8 +73,12 @@ const SND=(()=>{
  const bad=()=>voice({dur:.26,f0:[[0,230],[.26,165]],amp:[[0,0],[.02,1],[.26,0]],tilt:900,form:[[420,300,1],[900,500,.3]]});
  // het echte spinnen van Plato (platopurr.js); ontbreekt dat bestand, dan het nagemaakte
  const plato=()=>{if(typeof PLATO_PURR==='undefined')return purr();const s=atob(PLATO_PURR),d=new Float32Array(s.length);for(let i=0;i<d.length;i++){const c=s.charCodeAt(i)/127.5-1;d[i]=Math.sign(c)*(Math.pow(256,Math.abs(c))-1)/255}d.sr=11025;return d};
- const MAKE={plato,whinny,nicker,snort,blow,squeal,bark,pant,meow,trill,purr,hum,spit,splat,bray,howl,rooster,applause,cheer:()=>crowd('yeah',30),ooh:()=>crowd('ooh',24),murmur,clop,thud,step,knock,kick,splash,crunch,bell,bird,cricket,wind,rain,thunder,hose,brush,squish,wheels,good,bad};
- const VAR={whinny:2,nicker:2,bark:3,meow:3,bird:5,clop:3,thud:3,step:3,hum:2,brush:2},LOUD={thud:.6,clop:.42,step:.13,bird:.16,cricket:.05,wind:.10,rain:.26,hose:.3,brush:.3,squish:.35,murmur:.22,applause:.75,cheer:.7,ooh:.6,whinny:.8,nicker:.8,snort:.5,blow:.35,bark:.8,pant:.16,meow:.6,trill:.5,purr:.85,plato:.85,hum:.55,bray:.8,howl:.4,rooster:.45,wheels:.2,bell:.3,good:.16,bad:.2,crunch:.5,knock:.7,kick:.9,splash:.6,spit:.6,splat:.7,squeal:.6,thunder:.8};
+ const whoosh=()=>noise(.34,[[0,0],[.12,1],[.34,0]],[[[[0,500],[.14,1500],[.34,600]],700,1]]);
+ const boing=()=>hit(.16,[[R(190,220),.030,1],[R(410,450),.016,.5],[980,.007,.3]],.5,1500,.005);
+ const tik=()=>hit(.14,[[R(620,720),.022,1],[R(1150,1300),.012,.6],[2200,.006,.3]],.5,2200,.005);
+ const whine=()=>{const l=R(.35,.6);return voice({dur:l,f0:[[0,620],[l*.4,980],[l,700]],vib:[7,.02],amp:[[0,0],[.06,.8],[l*.6,1],[l,0]],noise:.12,tilt:2200,form:[[900,300,1],[1900,450,.4],[3200,700,.15]],drive:1.2})};
+ const MAKE={whoosh,boing,tik,whine,plato,whinny,nicker,snort,blow,squeal,bark,pant,meow,trill,purr,hum,spit,splat,bray,howl,rooster,applause,cheer:()=>crowd('yeah',30),ooh:()=>crowd('ooh',24),murmur,clop,thud,step,knock,kick,splash,crunch,bell,bird,cricket,wind,rain,thunder,hose,brush,squish,wheels,good,bad};
+ const VAR={whinny:2,nicker:2,bark:3,meow:3,bird:5,clop:3,thud:3,step:3,hum:2,brush:2},LOUD={whoosh:.35,boing:.5,tik:.5,whine:.3,thud:.6,clop:.42,step:.13,bird:.16,cricket:.05,wind:.10,rain:.26,hose:.3,brush:.3,squish:.35,murmur:.22,applause:.75,cheer:.7,ooh:.6,whinny:.8,nicker:.8,snort:.5,blow:.35,bark:.8,pant:.16,meow:.6,trill:.5,purr:.85,plato:.85,hum:.55,bray:.8,howl:.4,rooster:.45,wheels:.2,bell:.3,good:.16,bad:.2,crunch:.5,knock:.7,kick:.9,splash:.6,spit:.6,splat:.7,squeal:.6,thunder:.8};
  // ---- afspelen ----
  let C=null,out=null,on=true;const B={},LP={},TM={},E={x:0,z:0,yaw:0,on:0};try{on=localStorage.getItem('hooiberg-geluid')!=='uit'}catch(e){}
  const buf=(k,i)=>{const id=k+i;if(!B[id]){const d=MAKE[k](),b=C.createBuffer(1,d.length,d.sr||SR);b.getChannelData(0).set(d);B[id]=b}return B[id]};
